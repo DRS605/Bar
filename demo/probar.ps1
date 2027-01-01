@@ -1,0 +1,62 @@
+# Prueba la demo en un Windows real: la abre, comprueba lo principal, la corta a la fuerza y la vuelve a abrir.
+param([Parameter(Mandatory)][string]$Exe)
+$ErrorActionPreference = "Stop"
+$raiz = Join-Path $env:ProgramData "BarQueryDemo"
+$salida = Join-Path $env:TEMP "demo.txt"
+
+function Abrir {
+    Remove-Item $salida -ErrorAction SilentlyContinue
+    $reloj = [Diagnostics.Stopwatch]::StartNew()
+    $p = Start-Process $Exe "--sin-navegador" -PassThru -WindowStyle Hidden -RedirectStandardOutput $salida
+    while ($reloj.Elapsed.TotalSeconds -lt 150) {
+        $t = Get-Content $salida -Raw -Encoding utf8 -ErrorAction SilentlyContinue
+        if ($t -match "(http://\S+)") { Write-Host "::notice::Lista en $([int]$reloj.Elapsed.TotalSeconds) s"; return @{ Proceso = $p; Url = $Matches[1] } }
+        if ($p.HasExited) { break }
+        Start-Sleep -Milliseconds 500
+    }
+    Get-Content (Join-Path $raiz "registros\*.log") -Tail 25 -ErrorAction SilentlyContinue | Out-Host
+    $ultimo = (Get-Content (Join-Path $raiz "registros\*.log") -Tail 4 -ErrorAction SilentlyContinue) -join " | "
+    throw "La demo no arranca: $t $ultimo"
+}
+
+function Entrar($url) {
+    $login = Invoke-RestMethod "$url/auth/login" -Method Post -ContentType "application/json" -Body '{"email":"demo@barquery.local","contrasena":"Demo1234"}'
+    $c = @{ Authorization = "Bearer $($login.token)" }
+    $empresa = (Invoke-RestMethod "$url/empresas" -Headers $c)[0].id
+    $c.Authorization = "Bearer " + (Invoke-RestMethod "$url/empresas/$empresa/seleccionar" -Method Post -Headers $c).token
+    return @{ Cabecera = $c; Empresa = $empresa }
+}
+
+function Comprobar($texto, $valor, $esperado) {
+    if ("$valor" -ne "$esperado") { throw "${texto}: se esperaba «$esperado» y hay «$valor»" }
+    Write-Host "::notice::OK $texto ($valor)"
+}
+
+try {
+    $d = Abrir; $u = $d.Url; $s = Entrar $u; $c = $s.Cabecera
+    $mesas = Invoke-RestMethod "$u/mesas" -Headers $c
+    Comprobar "mesas" $mesas.Count 8
+    Comprobar "reservas de hoy" (Invoke-RestMethod "$u/reservas" -Headers $c).Count 3
+    $carta = Invoke-RestMethod "$u/carta/$($s.Empresa)/datos?idioma=es"
+    Comprobar "menú del día en la carta pública" $carta.menuDia.precio 12.5
+    $comanda = Invoke-RestMethod "$u/comandas" -Headers $c -Method Post -ContentType "application/json" -Body (@{ mesaId = ($mesas | Where-Object nombre -eq "Mesa 2").id } | ConvertTo-Json)
+    $caña = (Invoke-RestMethod "$u/productos" -Headers $c | Where-Object nombre -eq "Caña").id
+    Invoke-RestMethod "$u/comandas/$($comanda.id)/lineas" -Headers $c -Method Post -ContentType "application/json" -Body (@{ productoId = $caña; cantidad = 2 } | ConvertTo-Json) | Out-Null
+    $ticket = Invoke-RestMethod "$u/comandas/$($comanda.id)/cobrar" -Headers $c -Method Post -ContentType "application/json" -Body '{"metodo":"Efectivo"}'
+    Comprobar "cobro de dos cañas" $ticket.total 3
+    Invoke-WebRequest "$u/facturas/$($ticket.facturaId)/pdf" -Headers $c -OutFile "$env:TEMP\t.pdf"
+    Comprobar "ticket en PDF" ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$env:TEMP\t.pdf")[0..3])) "%PDF"
+
+    # Como si se apagara el equipo de golpe: debe volver a abrirse sin perder nada.
+    Stop-Process $d.Proceso -Force; Start-Sleep 2
+    $d = Abrir; $s = Entrar $d.Url
+    Comprobar "reservas tras reabrir" (Invoke-RestMethod "$($d.Url)/reservas" -Headers $s.Cabecera).Count 3
+    Comprobar "procesos de la aplicación" @(Get-Process AlxorCore.Api).Count 1
+}
+catch {
+    Write-Host "::error::$(("$_" -replace '\s+', ' '))"
+    exit 1
+}
+finally {
+    Get-Process BarQueryDemo, AlxorCore.Api, postgres -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "*BarQueryDemo*" } | Stop-Process -Force
+}

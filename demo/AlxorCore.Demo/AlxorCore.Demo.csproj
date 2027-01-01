@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Lanzador de la demo portátil: un único ejecutable que lleva dentro la aplicación publicada y un
+    PostgreSQL portátil (contenido.zip, que genera demo/construir.sh). No forma parte de la solución.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>BarQueryDemo</AssemblyName>
+    <RootNamespace>AlxorCore.Demo</RootNamespace>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <PublishTrimmed>true</PublishTrimmed>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="$(Contenido)" LogicalName="contenido.zip" Condition="'$(Contenido)' != ''" />
+  </ItemGroup>
+
+</Project>

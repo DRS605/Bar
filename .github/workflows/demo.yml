@@ -1,0 +1,39 @@
+name: Demo para Windows
+
+# Construye el ejecutable de la demo y lo prueba en un Windows real. Se descarga desde «Artifacts».
+on:
+  push:
+    branches: ["**"]
+    paths: ["demo/**", ".github/workflows/demo.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - run: bash demo/construir.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BarQueryDemo
+          path: demo/salida/BarQueryDemo.exe
+          compression-level: 0
+
+  probar:
+    needs: construir
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: BarQueryDemo
+          path: exe
+      - shell: pwsh
+        run: ./demo/probar.ps1 -Exe (Resolve-Path exe/BarQueryDemo.exe)
