@@ -2080,7 +2080,7 @@
     // ---- Plan del local (Essential vs Pro) ----
     const PLAN_PRO_FUNCS = ["Carta QR con autopedido multiidioma","Pedidos del cliente desde el móvil","Comandas a cocina / barra","Reservas con aforo y recordatorios"];
     const PLAN_BASE_FUNCS = ["Catálogo y carta","Mesas y comandas","Cobro con ticket (IVA incluido)","Cierre de caja e informes"];
-    function planPrecio(p){ return p==="Pro"?"29,95 €":"12,95 €"; }
+    function planPrecio(p){ return p==="Pro"?"35 €":"12,95 €"; }
     function panelPlanHtml(){
       const pro=esPro();
       const actual=pro?"Pro":"Essential";
@@ -2089,7 +2089,7 @@
         <div class="grid2" style="gap:14px">
           <div style="border:1px solid var(--line);border-radius:12px;padding:14px"><strong>Essential · 12,95 €</strong>
             <ul style="list-style:none;padding:0;margin:10px 0 0;font-size:13.5px">${lista(PLAN_BASE_FUNCS,true)}</ul></div>
-          <div style="border:1.5px solid var(--accent);border-radius:12px;padding:14px"><strong>Pro · 29,95 €</strong> <span class="pill" style="background:var(--copper);color:#fff">Todo incluido</span>
+          <div style="border:1.5px solid var(--accent);border-radius:12px;padding:14px"><strong>Pro · 35 €</strong> <span class="pill" style="background:var(--copper);color:#fff">Todo incluido</span>
             <ul style="list-style:none;padding:0;margin:10px 0 0;font-size:13.5px">${lista(PLAN_BASE_FUNCS,true)}${lista(PLAN_PRO_FUNCS,pro)}</ul></div>
         </div>`;
       const accion=pro
@@ -2105,7 +2105,7 @@
           <h2 style="font-family:var(--display);font-weight:600;margin:12px 0 6px">${titulo}</h2>
           <p class="muted" style="max-width:52ch;margin:0 auto 16px">${desc}</p>
           <ul style="list-style:none;padding:0;margin:0 auto 18px;max-width:34ch;text-align:left;font-size:14px">${func}</ul>
-          <p class="muted" style="font-size:13px;margin:0 0 16px">El plan Pro cuesta <strong>29,95 €/mes</strong> (ahora estás en Essential, 12,95 €).</p>
+          <p class="muted" style="font-size:13px;margin:0 0 16px">El plan Pro cuesta <strong>35 €/mes</strong> (ahora estás en Essential, 12,95 €).</p>
           <button class="btn" onclick="modalCambiarPlan('Pro')">Mejorar a Pro →</button>
           <div style="margin-top:10px"><button class="btn small ghost" onclick="ir('inicio')">Volver</button></div>
         </div>`));
@@ -2114,7 +2114,7 @@
     function modalCambiarPlan(destino){
       const aPro=destino==="Pro";
       const texto=aPro
-        ? `Vas a mejorar <strong>${empresa.razonSocial}</strong> al plan <strong>Pro</strong> (29,95 €/mes). Se activan la carta QR con autopedido, las comandas a cocina y las reservas.`
+        ? `Vas a mejorar <strong>${empresa.razonSocial}</strong> al plan <strong>Pro</strong> (35 €/mes). Se activan la carta QR con autopedido, las comandas a cocina y las reservas.`
         : `Vas a cambiar <strong>${empresa.razonSocial}</strong> al plan <strong>Essential</strong> (12,95 €/mes). Se desactivan la carta QR con autopedido, las comandas a cocina y las reservas. Tus datos se conservan.`;
       abrir(aPro?"Mejorar a Pro":"Cambiar a Essential",
         `<p class="muted" style="margin:0 0 6px">${texto}</p>`,

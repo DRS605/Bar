@@ -5,7 +5,7 @@ por terminal, alta gratis. Hardware para el bar: **0 €** (usan sus móviles/ta
 
 ## Planes
 
-| | **Essential — 12,95 €/mes** | **Pro — 29,95 €/mes** |
+| | **Essential — 12,95 €/mes** | **Pro — 35 €/mes** |
 |---|---|---|
 | Catálogo, mesas y comandas | ✅ | ✅ |
 | **Formatos (media/ración) y extras** con suplemento | ✅ | ✅ |
@@ -31,14 +31,14 @@ por terminal, alta gratis. Hardware para el bar: **0 €** (usan sus móviles/ta
 - El cobro de la cuota se factura por fuera (Stripe/recibo/transferencia); el plan de la app controla
   qué funciones ve el bar, no el cobro.
 
-> El resto de la guía usa 29,95 € (Pro) como referencia; para Essential, sustituye por 12,95 €.
+> El resto de la guía usa 35 € (Pro) como referencia; para Essential, sustituye por 12,95 €.
 
 ## Resumen de la decisión
 - **Por defecto: NUBE (SaaS multiempresa).** Un servidor sirve a muchos bares. Es lo más barato de
-  operar a 29,95 €, lo más rápido de dar de alta y lo natural para el autopedido por QR (necesita
+  operar a 35 €, lo más rápido de dar de alta y lo natural para el autopedido por QR (necesita
   una dirección pública de todos modos).
 - **On-premise:** solo para el bar que lo pida (mala conexión o no quiere cuota). Se cobra aparte
-  (licencia/alta + aparato), no entra en los 29,95 €/mes.
+  (licencia/alta + aparato), no entra en los 35 €/mes.
 
 ## Opción A — Nube (recomendada)
 **Arquitectura:** 1 VPS con la pila de `docker-compose.prod.yml` (PostgreSQL + API + Caddy con HTTPS
@@ -57,10 +57,10 @@ bares**.
 3. Imprime los **QR por mesa** y empieza. El camarero abre la web en su móvil, **«añadir a inicio»**
    (app instalable) y entra una vez: la sesión queda recordada.
 
-**Economía (ejemplo):** 20 bares × 29,95 € = **599 €/mes**; infra ~10 €/mes. El coste real es tu
+**Economía (ejemplo):** 20 bares × 35 € = **700 €/mes**; infra ~10 €/mes. El coste real es tu
 **soporte y puesta en marcha**, no el servidor.
 
-**Cobro:** 29,95 €/mes se factura por fuera (Stripe/recibo/transferencia). No hace falta integrar
+**Cobro:** 35 €/mes se factura por fuera (Stripe/recibo/transferencia). No hace falta integrar
 pasarela en la app para empezar.
 
 **Copias y actualizaciones:** centralizadas (las haces tú). Backup diario de PostgreSQL y
@@ -74,7 +74,7 @@ si el bar tiene **mala conexión** o no quiere cuota.
 - El **QR del cliente** necesita ser accesible desde fuera → hay que montar un **túnel / DNS
   dinámico** (Cloudflare Tunnel, Tailscale Funnel…). Más complejidad.
 - **Un aparato por bar** = más soporte, copias y acceso remoto uno a uno.
-- Encaja como **pago único (licencia) + mantenimiento anual**, no como cuota de 29,95 €.
+- Encaja como **pago único (licencia) + mantenimiento anual**, no como cuota de 35 €.
 
 **Montaje:** igual que en nube pero en el mini-PC del bar; el dominio se sustituye por el túnel.
 
@@ -90,6 +90,6 @@ desarrollo futuro, cuando varios clientes lo pidan.
 - **Alta gratis**, **sin permanencia**, **sin cobro por terminal**. Dos planes: **Essential** (caja,
   tickets, formatos/extras, promociones, propinas y arqueo) por **12,95 €/mes** y **Pro** (añade carta
   QR con autopedido, menú del día, reserva online, comandas a cocina y pantalla de cocina) por
-  **29,95 €/mes**.
+  **35 €/mes**.
 - **Pantalla de cocina (KDS):** una tablet en la cocina (`…/cocina.html`) ve los platos por zonas y los
   marca como servidos; no hace falta aparato nuevo.
