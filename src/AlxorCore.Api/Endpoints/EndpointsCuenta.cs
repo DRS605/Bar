@@ -107,6 +107,7 @@ public static class EndpointsCuenta
         await catalogo.Productos.Where(p => p.EmpresaId == id).ExecuteDeleteAsync(ct).ConfigureAwait(false);
         await auditoria.Registros.Where(a => a.EmpresaId == id).ExecuteDeleteAsync(ct).ConfigureAwait(false);
         await organizacion.Series.Where(s => s.EmpresaId == id).ExecuteDeleteAsync(ct).ConfigureAwait(false);
+        await organizacion.Impresoras.Where(i => i.EmpresaId == id).ExecuteDeleteAsync(ct).ConfigureAwait(false);
         await organizacion.Dispositivos.Where(d => d.EmpresaId == id).ExecuteDeleteAsync(ct).ConfigureAwait(false);
         await organizacion.Membresias.Where(m => m.EmpresaId == id).ExecuteDeleteAsync(ct).ConfigureAwait(false);
         await organizacion.Empresas.Where(e => e.Id == id).ExecuteDeleteAsync(ct).ConfigureAwait(false);

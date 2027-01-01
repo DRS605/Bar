@@ -29,6 +29,8 @@ public sealed class OrganizacionDbContext : DbContextEmpresaBase, AlxorCore.Orga
 
     public DbSet<Dispositivo> Dispositivos => Set<Dispositivo>();
 
+    public DbSet<ImpresoraLocal> Impresoras => Set<ImpresoraLocal>();
+
     public DbSet<SerieNumeracion> Series => Set<SerieNumeracion>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

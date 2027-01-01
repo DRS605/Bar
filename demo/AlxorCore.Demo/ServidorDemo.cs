@@ -212,6 +212,7 @@ internal sealed class ServidorDemo : IAsyncDisposable
         info.Environment["ConnectionStrings__AlxorCore"] = conexion;
         info.Environment["Jwt__ClaveSecreta"] = "demo-" + clave;
         info.Environment["Jwt__MinutosExpiracion"] = "1440";
+        info.Environment["Impresora__ConfigurableEnAjustes"] = "true";
 
         var registro = TextWriter.Synchronized(new StreamWriter(Path.Combine(CarpetaRegistros, "aplicacion.log")) { AutoFlush = true });
         _api = new Process { StartInfo = info, EnableRaisingEvents = true };

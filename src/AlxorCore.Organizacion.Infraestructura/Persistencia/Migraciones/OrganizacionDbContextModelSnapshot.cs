@@ -152,6 +152,52 @@ namespace AlxorCore.Organizacion.Infraestructura.Persistencia.Migraciones
                     b.ToTable("empresa", "organizacion");
                 });
 
+            modelBuilder.Entity("AlxorCore.Organizacion.Dominio.ImpresoraLocal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("AbrirCajon")
+                        .HasColumnType("boolean")
+                        .HasColumnName("abrir_cajon");
+
+                    b.Property<DateTimeOffset>("ActualizadaEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("actualizada_en");
+
+                    b.Property<string>("Direccion")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("character varying(15)")
+                        .HasColumnName("direccion");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<bool>("ImprimirAlCobrar")
+                        .HasColumnType("boolean")
+                        .HasColumnName("imprimir_al_cobrar");
+
+                    b.Property<bool>("ImprimirComandas")
+                        .HasColumnType("boolean")
+                        .HasColumnName("imprimir_comandas");
+
+                    b.Property<int>("Puerto")
+                        .HasColumnType("integer")
+                        .HasColumnName("puerto");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EmpresaId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_impresora_empresa");
+
+                    b.ToTable("impresora", "organizacion");
+                });
+
             modelBuilder.Entity("AlxorCore.Organizacion.Dominio.Membresia", b =>
                 {
                     b.Property<Guid>("Id")

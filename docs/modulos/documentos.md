@@ -33,17 +33,38 @@ cualquier térmica (no depende del soporte nativo de QR de la impresora).
 
 - `GET /facturas/{id}/ticket.escpos` descarga los bytes ESC/POS (para enviarlos a mano a una impresora
   de red o por USB).
-- `POST /facturas/{id}/imprimir` los envía a la **impresora configurada**. Con host en la sección
-  `Impresora` (`Host`, `Puerto` 9100 por defecto, `TiempoEsperaMs`) se usa `ImpresoraTicketsRed` (socket
-  TCP RAW/JetDirect); sin host, `ImpresoraTicketsNula` y el endpoint responde `impresora.no_configurada`
-  (400) para que la operación siga siendo legible. El puerto `IImpresoraTickets` no cambia.
+- `POST /facturas/{id}/imprimir?ticket=&cajon=` los envía a la **impresora del local** por TCP RAW/JetDirect
+  (`ImpresoraTicketsRed`). `ticket` (sí por defecto) saca el papel; `cajon` (no por defecto) abre antes el
+  cajón **si el local lo tiene activado**. Sin impresora responde `impresora.no_configurada` (400); si está
+  apagada o no contesta, `impresora.error` (409).
 
-Desde el TPV de mesa, la casilla **«Imprimir ticket»** del cobro envía el ticket tras cobrar.
+### De dónde sale la impresora
 
-Si el servidor no tiene impresora (lo normal en la nube, que no alcanza la red del local), la app **imprime
-desde el propio dispositivo** con su diálogo de impresión: en ordenador directamente y en móvil o tablet con
-el botón «Abrir e imprimir». Requiere que la impresora esté instalada en ese dispositivo. Ojo: la sección
-`Impresora` es única por servidor; no la configures en un servidor compartido por varios bares.
+1. La que el local pone en **Ajustes → «Impresora y cajón»** (`organizacion.impresora`): dirección, puerto,
+   abrir el cajón al cobrar en efectivo, sacar siempre el ticket en la barra y sacar las comandas en papel.
+   Solo se admiten direcciones IPv4 de red local.
+2. Si no hay, la de la sección `Impresora` (`Host`, `Puerto`, `AbrirCajon`, `ImprimirAlCobrar`,
+   `ImprimirComandas`), única por servidor: no la uses en un servidor compartido por varios bares.
+
+El punto 1 solo funciona con **`Impresora__ConfigurableEnAjustes=true`**, que viene activado en la demo de Windows
+y en `docker-compose.override.yml`. **No lo actives en un servidor compartido**: un cliente podría usarlo para
+conectar con equipos de la red del servidor. En la nube, guardar la impresora responde 403 y se ignora la guardada.
+
+### Cajón del dinero
+
+El cajón va enchufado a la impresora y se abre con el impulso ESC/POS `ESC p` (se manda a los dos contactos
+posibles, porque depende del cable). Se abre al cobrar en **efectivo** o en mixto, en la barra, en la mesa y en la
+cuenta repartida, se saque ticket o no. También hay un botón **«Abrir cajón»** en la caja para dar cambio
+(permiso `cobro.registrar`, así que el camarero no lo tiene); la petición queda en la auditoría.
+
+La venta ya está hecha cuando se imprime: si la impresora falla, la app solo avisa.
+
+### Imprimir desde el navegador
+
+Si el servidor no alcanza la impresora (en la nube, o si va por **USB**), la app **imprime desde el propio
+dispositivo** con su diálogo de impresión: en ordenador directamente y en móvil o tablet con el botón «Abrir e
+imprimir». La impresora tiene que estar instalada en ese dispositivo. Por esta vía Bar Query **no abre el cajón**;
+muchos controladores de Windows permiten abrirlo al imprimir.
 
 Sin remisión a la AEAT configurada, ni el ticket ni el PDF llevan la leyenda «VERI\*FACTU» ni el QR: la sede
 no reconocería esas facturas. La huella se sigue calculando y guardando.
@@ -55,7 +76,11 @@ no reconocería esas facturas. La huella se sigue calculando y guardando.
 | `GET` | `/facturas/{id}/pdf` | permiso `factura.leer` | Descarga el PDF. |
 | `POST` | `/facturas/{id}/enviar` | permiso `factura.leer` | Envía la factura por correo. |
 | `GET` | `/facturas/{id}/ticket.escpos` | permiso `factura.leer` | Descarga el ticket en ESC/POS. |
-| `POST` | `/facturas/{id}/imprimir` | permiso `factura.leer` | Imprime el ticket en la impresora térmica. |
+| `POST` | `/facturas/{id}/imprimir` | permiso `factura.leer` o `hosteleria.gestionar` | Saca el ticket y/o abre el cajón. |
+| `GET` | `/impresora` | permiso `empresa.ajustes`, `factura.leer` o `hosteleria.gestionar` | Impresora del local y qué hace al cobrar. |
+| `PUT` | `/impresora` | permiso `empresa.ajustes` | La guarda (sin dirección, la quita). |
+| `POST` | `/impresora/prueba` | permiso `empresa.ajustes` | Hoja de prueba. |
+| `POST` | `/impresora/cajon` | permiso `cobro.registrar` | Abre el cajón sin cobrar. |
 
 ## Puertos
 
@@ -64,7 +89,8 @@ no reconocería esas facturas. La huella se sigue calculando y guardando.
 - `IGeneradorTicketEscPos` → `GeneradorTicketEscPos` (ESC/POS, página de códigos 858).
 - `IGeneradorComandaCocina` → `GeneradorComandaCocinaEscPos` (comanda de cocina en ESC/POS, sin precios).
 - `IGeneradorCuenta` → `GeneradorCuentaEscPos` (cuenta previa/pre-ticket en ESC/POS, con importes y marcada «sin valor fiscal»).
-- `IImpresoraTickets` → `ImpresoraTicketsRed` (TCP) si hay host configurado; si no, `ImpresoraTicketsNula`.
+- `IGeneradorOrdenesImpresora` → `GeneradorOrdenesEscPos` (abrir el cajón y hoja de prueba).
+- `IImpresoraTickets` → `ImpresoraTicketsRed` (TCP), con la impresora de Ajustes o la de la configuración.
 
 ## Tests
 
@@ -80,3 +106,6 @@ no reconocería esas facturas. La huella se sigue calculando y guardando.
   descarga del ticket ESC/POS (200, `application/octet-stream`, `ESC @`…corte) e impresión sin impresora
   configurada (400 `impresora.no_configurada`). La **cuenta previa** de una comanda se prueba en el
   módulo Hostelería (descarga ESC/POS sin emitir factura; aviso al imprimir sin impresora).
+  `ImpresoraEndpointsTests` usa una impresora simulada en red: cajón y ticket según los ajustes, comandas,
+  impresora apagada, aislamiento entre locales, permisos y servidor compartido. **Sin probar con una impresora ni
+  un cajón reales.**

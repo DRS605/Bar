@@ -18,6 +18,21 @@ public sealed class OpcionesImpresora
     /// <summary>Tiempo máximo de conexión/envío en milisegundos.</summary>
     public int TiempoEsperaMs { get; set; } = 5000;
 
+    /// <summary>Abrir el cajón al cobrar en efectivo.</summary>
+    public bool AbrirCajon { get; set; }
+
+    /// <summary>Sacar el ticket sin preguntar al cobrar en la barra.</summary>
+    public bool ImprimirAlCobrar { get; set; }
+
+    /// <summary>Sacar la comanda en papel al enviar a cocina.</summary>
+    public bool ImprimirComandas { get; set; } = true;
+
+    /// <summary>
+    /// Permite que cada local ponga su impresora en Ajustes. Actívalo <b>solo si el programa está instalado en el
+    /// bar</b>: en un servidor compartido, un cliente podría usarlo para conectar con equipos de la red del servidor.
+    /// </summary>
+    public bool ConfigurableEnAjustes { get; set; }
+
     /// <summary>¿Hay una impresora configurada?</summary>
     public bool Configurada => !string.IsNullOrWhiteSpace(Host);
 }

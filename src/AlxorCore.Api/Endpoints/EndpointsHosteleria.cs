@@ -735,7 +735,7 @@ public static class EndpointsHosteleria
 
     private static async Task<IResult> EnviarCocinaAsync(
         Guid id, IContextoEmpresa contexto, EnviarComandaCocina caso, IConsultaMesas mesas, IRepositorioZonasProducto zonas,
-        IGeneradorComandaCocina generador, IImpresoraTickets impresora, ILoggerFactory registros, CancellationToken ct)
+        IGeneradorComandaCocina generador, IImpresoraTickets impresora, CancellationToken ct)
     {
         if (contexto.EmpresaId is null)
         {
@@ -745,27 +745,18 @@ public static class EndpointsHosteleria
         var resultado = await caso.EjecutarAsync(id, ct).ConfigureAwait(false);
 
         // Imprimir la comanda de cocina de los artículos nuevos (mejor esfuerzo: no bloquea el pedido).
-        if (resultado.EsCorrecto && resultado.Valor.Articulos.Count > 0 && impresora.Configurada)
+        if (resultado.EsCorrecto && resultado.Valor.Articulos.Count > 0 && await impresora.DestinoAsync(ct).ConfigureAwait(false) is { ImprimirComandas: true })
         {
-            try
-            {
-                var mesa = await mesas.ObtenerAsync(resultado.Valor.MesaId, ct).ConfigureAwait(false);
-                var mapaZonas = (await zonas.ListarPorEmpresaAsync(contexto.EmpresaId.Value, ct).ConfigureAwait(false))
-                    .ToDictionary(z => z.ProductoId, z => z.Zona.ToString());
-                var datos = new DatosComandaCocina(
-                    string.IsNullOrWhiteSpace(mesa?.Nombre) ? "Mesa" : mesa!.Nombre,
-                    resultado.Valor.Hora,
-                    resultado.Valor.Articulos.Select(a => new LineaCocina(a.Cantidad, a.Descripcion, a.Nota,
-                        mapaZonas.TryGetValue(a.ProductoId, out var z) ? z : null)).ToList(),
-                    resultado.Valor.Notas);
-                await impresora.ImprimirAsync(generador.Generar(datos), ct).ConfigureAwait(false);
-            }
-#pragma warning disable CA1031 // Un fallo de impresión no debe interrumpir el envío a cocina.
-            catch (Exception ex)
-#pragma warning restore CA1031
-            {
-                registros.CreateLogger("Hosteleria.Cocina").LogWarning(ex, "No se pudo imprimir la comanda de cocina {ComandaId}.", id);
-            }
+            var mesa = await mesas.ObtenerAsync(resultado.Valor.MesaId, ct).ConfigureAwait(false);
+            var mapaZonas = (await zonas.ListarPorEmpresaAsync(contexto.EmpresaId.Value, ct).ConfigureAwait(false))
+                .ToDictionary(z => z.ProductoId, z => z.Zona.ToString());
+            var datos = new DatosComandaCocina(
+                string.IsNullOrWhiteSpace(mesa?.Nombre) ? "Mesa" : mesa!.Nombre,
+                resultado.Valor.Hora,
+                resultado.Valor.Articulos.Select(a => new LineaCocina(a.Cantidad, a.Descripcion, a.Nota,
+                    mapaZonas.TryGetValue(a.ProductoId, out var z) ? z : null)).ToList(),
+                resultado.Valor.Notas);
+            await impresora.ImprimirAsync(generador.Generar(datos), ct).ConfigureAwait(false);   // si falla, queda en el registro
         }
 
         return resultado.AOk();
@@ -918,30 +909,13 @@ public static class EndpointsHosteleria
             return ResultadosHttp.AProblema(Error.Validacion("empresa.no_seleccionada", "Selecciona una empresa primero."));
         }
 
-        if (!impresora.Configurada)
-        {
-            return ResultadosHttp.AProblema(Error.Validacion("impresora.no_configurada",
-                "No hay ninguna impresora de tickets configurada. Configura la sección «Impresora» o descarga la cuenta."));
-        }
-
         var datos = await ConstruirCuentaAsync(contexto.EmpresaId.Value, id, comandas, mesas, empresas, reloj, ct).ConfigureAwait(false);
         if (datos.EsFallo)
         {
             return ResultadosHttp.AProblema(datos.Error);
         }
 
-        try
-        {
-            await impresora.ImprimirAsync(generador.Generar(datos.Valor), ct).ConfigureAwait(false);
-        }
-#pragma warning disable CA1031 // Cualquier fallo de E/S con la impresora se traduce a un error de negocio legible.
-        catch (Exception ex)
-#pragma warning restore CA1031
-        {
-            return ResultadosHttp.AProblema(Error.Conflicto("impresora.error", $"No se pudo imprimir la cuenta: {ex.Message}"));
-        }
-
-        return Results.NoContent();
+        return (await impresora.ImprimirAsync(generador.Generar(datos.Valor), ct).ConfigureAwait(false)).ASinContenido();
     }
 
     private static async Task<IResult> MoverComandaAsync(Guid id, DatosMoverComanda datos, IContextoEmpresa contexto, MoverComanda caso, CancellationToken ct)

@@ -106,20 +106,19 @@ Mailgun o el correo de tu propio dominio.
 
 ## Impresora de tickets (opcional)
 
-Bar Query imprime el ticket en impresoras térmicas por **red** (RAW/JetDirect, puerto **9100**), que es
-como funcionan la mayoría de las de barra. Basta indicar su **IP** en la sección `Impresora`. Con Docker,
-en `docker-compose.override.yml`:
+Con Bar Query instalado **en el propio bar** y una impresora de tickets **en red** (cable o wifi), ve a
+**Ajustes → «Impresora y cajón»**:
 
-```yaml
-    environment:
-      Impresora__Host: "192.168.1.50"   # IP de tu impresora
-      Impresora__Puerto: "9100"
-```
+1. Escribe su **dirección**, por ejemplo `192.168.1.50`. Suele salir en la hoja que imprime al encenderla con el botón
+   de papel pulsado. Reserva esa dirección en el router para que no cambie.
+2. Deja el puerto **9100** y elige si quieres abrir el cajón al cobrar en efectivo, sacar siempre el ticket en la
+   barra y sacar las comandas en papel.
+3. Guarda y pulsa **«Imprimir una prueba»** y **«Abrir el cajón»**. El cajón tiene que estar enchufado a la impresora.
 
-Sin SDK, con `dotnet run`, pon esos valores en `appsettings.json`. Al cobrar una comanda, marca
-**«Imprimir ticket»** y saldrá impreso. Si tu impresora es **USB**, compártela en red o usa un servidor
-de impresión que exponga el puerto 9100; como alternativa, `GET /facturas/{id}/ticket.escpos` descarga
-el ticket en ESC/POS para enviarlo tú a la impresora.
+Ese apartado se activa con `Impresora__ConfigurableEnAjustes: "true"`, ya puesto en `docker-compose.override.yml`. Con
+`dotnet run`, ponlo en `appsettings.json`. **No lo actives en un servidor compartido por varios bares.**
+
+Si tu impresora es **USB**, no pongas nada: instálala en el ordenador y el ticket se imprime desde el navegador.
 
 > Sin impresora configurada, el cobro funciona igual (solo omite la impresión). Prueba con papel al
 > conectar la tuya: el formato ESC/POS es estándar (80 mm), pero conviene verificarlo con tu modelo.

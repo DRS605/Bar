@@ -90,6 +90,25 @@ internal sealed class ConfiguracionDispositivo : IEntityTypeConfiguration<Dispos
     }
 }
 
+internal sealed class ConfiguracionImpresora : IEntityTypeConfiguration<ImpresoraLocal>
+{
+    public void Configure(EntityTypeBuilder<ImpresoraLocal> builder)
+    {
+        builder.ToTable("impresora");
+        builder.HasKey(i => i.Id);
+        builder.Property(i => i.Id).HasColumnName("id");
+        builder.Property(i => i.EmpresaId).HasColumnName("empresa_id").IsRequired();
+        builder.Property(i => i.Direccion).HasColumnName("direccion").HasMaxLength(15).IsRequired();
+        builder.Property(i => i.Puerto).HasColumnName("puerto").IsRequired();
+        builder.Property(i => i.AbrirCajon).HasColumnName("abrir_cajon").IsRequired();
+        builder.Property(i => i.ImprimirAlCobrar).HasColumnName("imprimir_al_cobrar").IsRequired();
+        builder.Property(i => i.ImprimirComandas).HasColumnName("imprimir_comandas").IsRequired();
+        builder.Property(i => i.ActualizadaEn).HasColumnName("actualizada_en").IsRequired();
+        builder.HasIndex(i => i.EmpresaId).IsUnique().HasDatabaseName("ux_impresora_empresa");
+        builder.Ignore(i => i.EventosDominio);
+    }
+}
+
 internal sealed class ConfiguracionSerie : IEntityTypeConfiguration<SerieNumeracion>
 {
     public void Configure(EntityTypeBuilder<SerieNumeracion> builder)

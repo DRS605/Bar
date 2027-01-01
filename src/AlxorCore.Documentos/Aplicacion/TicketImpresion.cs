@@ -12,17 +12,30 @@ public interface IGeneradorTicketEscPos
     byte[] Generar(FacturaDto factura, EmpresaDto emisor);
 }
 
-/// <summary>
-/// Puerto de envío de un trabajo de impresión a la impresora de tickets. La implementación real
-/// (impresora de red por TCP) se elige por configuración; si no hay ninguna, se usa una nula.
-/// </summary>
+/// <summary>Puerto de las órdenes sueltas a la impresora, también en ESC/POS.</summary>
+public interface IGeneradorOrdenesImpresora
+{
+    /// <summary>Impulso que abre el cajón del dinero enchufado a la impresora.</summary>
+    byte[] AbrirCajon();
+
+    /// <summary>Hoja de prueba para comprobar conexión, acentos y corte.</summary>
+    byte[] Prueba(string local);
+}
+
+/// <summary>Impresora a la que van los trabajos del local activo.</summary>
+public sealed record DestinoImpresora(string Direccion, int Puerto, bool AbrirCajon, bool ImprimirAlCobrar, bool ImprimirComandas);
+
+/// <summary>Puerto de envío a la impresora de tickets del local activo.</summary>
 public interface IImpresoraTickets
 {
-    /// <summary>¿Hay una impresora configurada?</summary>
-    bool Configurada { get; }
+    /// <summary>¿Puede el propio local indicar su impresora en Ajustes? Solo si el programa está instalado en él.</summary>
+    bool ConfigurableEnAjustes { get; }
 
-    /// <summary>Envía los bytes (p. ej. ESC/POS) a la impresora.</summary>
-    Task ImprimirAsync(byte[] datos, CancellationToken ct = default);
+    /// <summary>Impresora del local activo, o nulo si no hay.</summary>
+    Task<DestinoImpresora?> DestinoAsync(CancellationToken ct = default);
+
+    /// <summary>Envía los bytes ESC/POS. Falla con un mensaje legible si no hay impresora o no responde.</summary>
+    Task<Resultado> ImprimirAsync(byte[] datos, CancellationToken ct = default);
 }
 
 /// <summary>Documento listo para imprimir (nombre de archivo y contenido en bytes).</summary>
@@ -61,43 +74,39 @@ public sealed class ObtenerTicketEscPos
     }
 }
 
-/// <summary>Caso de uso: imprimir el ticket de una factura en la impresora térmica configurada.</summary>
+/// <summary>
+/// Caso de uso: lo que pasa en la impresora al cobrar. Saca el ticket, abre el cajón (si el local lo tiene
+/// activado) o las dos cosas en un solo envío.
+/// </summary>
 public sealed class ImprimirTicket
 {
     private readonly ObtenerTicketEscPos _obtener;
+    private readonly IGeneradorOrdenesImpresora _ordenes;
     private readonly IImpresoraTickets _impresora;
 
-    public ImprimirTicket(ObtenerTicketEscPos obtener, IImpresoraTickets impresora)
+    public ImprimirTicket(ObtenerTicketEscPos obtener, IGeneradorOrdenesImpresora ordenes, IImpresoraTickets impresora)
     {
         _obtener = obtener;
+        _ordenes = ordenes;
         _impresora = impresora;
     }
 
-    public async Task<Resultado> EjecutarAsync(Guid empresaId, Guid facturaId, CancellationToken ct = default)
+    public async Task<Resultado> EjecutarAsync(Guid empresaId, Guid facturaId, bool ticket = true, bool cajon = false, CancellationToken ct = default)
     {
-        if (!_impresora.Configurada)
-        {
-            return Resultado.Fallo(Error.Validacion("impresora.no_configurada",
-                "No hay ninguna impresora de tickets configurada. Configura la sección «Impresora» o descarga el ticket."));
-        }
-
         var doc = await _obtener.EjecutarAsync(empresaId, facturaId, ct).ConfigureAwait(false);
         if (doc.EsFallo)
         {
             return Resultado.Fallo(doc.Error);
         }
 
-        try
+        var abrir = cajon && await _impresora.DestinoAsync(ct).ConfigureAwait(false) is { AbrirCajon: true };
+        if (!ticket && !abrir)
         {
-            await _impresora.ImprimirAsync(doc.Valor.Contenido, ct).ConfigureAwait(false);
-        }
-#pragma warning disable CA1031 // Cualquier fallo de E/S con la impresora se traduce a un error de negocio legible.
-        catch (Exception ex)
-#pragma warning restore CA1031
-        {
-            return Resultado.Fallo(Error.Conflicto("impresora.error", $"No se pudo imprimir el ticket: {ex.Message}"));
+            return Resultado.Ok();
         }
 
-        return Resultado.Ok();
+        // Primero el cajón: se abre sin esperar a que termine de salir el papel.
+        IEnumerable<byte> datos = abrir ? _ordenes.AbrirCajon() : Array.Empty<byte>();
+        return await _impresora.ImprimirAsync((ticket ? datos.Concat(doc.Valor.Contenido) : datos).ToArray(), ct).ConfigureAwait(false);
     }
 }

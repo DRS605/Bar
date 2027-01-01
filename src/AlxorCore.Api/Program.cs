@@ -197,6 +197,7 @@ app.MapearIdentidad();
 app.MapearOrganizacion();
 app.MapearUsuarios();
 app.MapearDispositivos();
+app.MapearImpresora();
 app.MapearTerceros();
 app.MapearCatalogo();
 app.MapearFacturacion();

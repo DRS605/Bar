@@ -45,6 +45,20 @@ internal sealed class RepositorioMembresias : IRepositorioMembresias
         await _contexto.Membresias.Where(m => m.EmpresaId == empresaId).OrderBy(m => m.CreadoEn).ToListAsync(ct).ConfigureAwait(false);
 }
 
+internal sealed class RepositorioImpresoras : IRepositorioImpresoras
+{
+    private readonly OrganizacionDbContext _contexto;
+
+    public RepositorioImpresoras(OrganizacionDbContext contexto) => _contexto = contexto;
+
+    public Task<ImpresoraLocal?> ObtenerAsync(Guid empresaId, CancellationToken ct = default) =>
+        _contexto.Impresoras.SingleOrDefaultAsync(i => i.EmpresaId == empresaId, ct);
+
+    public void Agregar(ImpresoraLocal impresora) => _contexto.Impresoras.Add(impresora);
+
+    public void Quitar(ImpresoraLocal impresora) => _contexto.Impresoras.Remove(impresora);
+}
+
 internal sealed class RepositorioDispositivos : IRepositorioDispositivos
 {
     private readonly OrganizacionDbContext _contexto;

@@ -94,7 +94,8 @@ Emparejar móvil*; el camarero escanea el QR, escribe su nombre y queda dentro.
 
 ## Modelo y persistencia
 
-- Esquema **`organizacion`**: `empresa`, `membresia`, `dispositivo`, `serie_numeracion`. `dispositivo` no
+- Esquema **`organizacion`**: `empresa`, `membresia`, `dispositivo`, `impresora`, `serie_numeracion`. `impresora`
+  guarda la de tickets del local, una como mucho (ver módulo Documentos). `dispositivo` no
   lleva filtro de empresa (el móvil se identifica antes de conocerla); cada consulta acota por `empresa_id`.
 - `Nif` (value object) valida DNI, NIE y CIF con su dígito/letra de control.
 - Índices únicos: `empresa.nif`, `(membresia.usuario_id, empresa_id)`,

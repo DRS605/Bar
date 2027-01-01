@@ -81,6 +81,10 @@ si el bar tiene **mala conexión** o no quiere cuota.
 **Los móviles** se emparejan igual, con dos condiciones: que estén en el **wifi del bar** y que el ordenador tenga
 siempre la **misma IP** (se reserva en el router); si cambia, hay que volver a emparejarlos.
 
+**La impresora y el cajón** se ponen en Ajustes → «Impresora y cajón». Requisitos: impresora de tickets **con cable de
+red o wifi** (ESC/POS, puerto 9100), **IP fija** reservada en el router y el cajón enchufado a la impresora. Por USB, o
+en la nube, se imprime desde el navegador y Bar Query no abre el cajón.
+
 **Montaje:** igual que en nube pero en el mini-PC del bar; el dominio se sustituye por el túnel.
 
 ## «Que no se pare la caja»

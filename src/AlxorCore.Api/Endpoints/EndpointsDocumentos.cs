@@ -32,7 +32,7 @@ public static class EndpointsDocumentos
             .RequierePermiso(Permisos.FacturaLeer, Permisos.HosteleriaGestionar);
 
         rutas.MapPost("/facturas/{id:guid}/imprimir", ImprimirAsync)
-            .WithTags("Documentos").WithSummary("Imprime el ticket de la factura en la impresora térmica configurada.")
+            .WithTags("Documentos").WithSummary("Imprime el ticket en la impresora del local y, con «cajon», abre el cajón si está activado.")
             .RequierePermiso(Permisos.FacturaLeer, Permisos.HosteleriaGestionar);
 
         rutas.MapGet("/presupuestos/{id:guid}/pdf", PdfPresupuestoAsync)
@@ -83,14 +83,14 @@ public static class EndpointsDocumentos
             : ResultadosHttp.AProblema(resultado.Error);
     }
 
-    private static async Task<IResult> ImprimirAsync(Guid id, IContextoEmpresa contexto, ImprimirTicket caso, CancellationToken ct)
+    private static async Task<IResult> ImprimirAsync(Guid id, bool? ticket, bool? cajon, IContextoEmpresa contexto, ImprimirTicket caso, CancellationToken ct)
     {
         if (contexto.EmpresaId is null)
         {
             return ResultadosHttp.AProblema(Error.Validacion("empresa.no_seleccionada", "Selecciona una empresa primero."));
         }
 
-        var resultado = await caso.EjecutarAsync(contexto.EmpresaId.Value, id, ct).ConfigureAwait(false);
+        var resultado = await caso.EjecutarAsync(contexto.EmpresaId.Value, id, ticket ?? true, cajon ?? false, ct).ConfigureAwait(false);
         return resultado.ASinContenido();
     }
 

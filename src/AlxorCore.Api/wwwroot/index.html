@@ -1267,11 +1267,11 @@
     let tpvCat="", tpvCobrando=false;
     async function vTpv() {
       view('<div class="muted">Cargando artículos…</div>');
-      [tpvProductos]=await Promise.all([api("/productos"),cajaCargarFotos()]);
+      [tpvProductos]=await Promise.all([api("/productos"),cajaCargarFotos(),cargarImpresora()]);
       tpvCart=[]; tpvCat=""; teclado="";
       const scanBtn = ('BarcodeDetector' in window)?`<button class="btn small secondary" onclick="tpvEscanear()" id="tpvScanBtn" title="Escanear con la cámara">📷</button>`:"";
       view(`<div class="caja">
-        <div class="panel"><div class="caja-barra"><input id="tpvBuscar" placeholder="Buscar o pasar el lector…" aria-label="Buscar producto" oninput="tpvPintarResultados()" onkeydown="tpvBuscarKey(event)"/>${scanBtn}${esGestion()?`<button class="btn small ghost" onclick="modalCierreCaja()">🧾 Cierre de caja</button>`:""}</div>
+        <div class="panel"><div class="caja-barra"><input id="tpvBuscar" placeholder="Buscar o pasar el lector…" aria-label="Buscar producto" oninput="tpvPintarResultados()" onkeydown="tpvBuscarKey(event)"/>${scanBtn}${esGestion()?`<button class="btn small ghost" onclick="modalCierreCaja()">🧾 Cierre de caja</button>`:""}${impresora?.abrirCajon&&puede("cobro.registrar")?`<button class="btn small ghost" onclick="abrirCajon()">🗄️ Abrir cajón</button>`:""}</div>
           <div id="tpvVideoWrap"><video id="tpvVideo" playsinline muted></video><div class="scanline"></div><div class="scanhint">Apunta al código de barras del artículo · <a href="#" onclick="tpvParar();return false" style="color:#7fe3f7">detener</a></div></div>
           <div class="caja-cats" id="tpvCats"></div><div class="caja-grid" id="tpvResultados"></div></div>
         <div class="panel" id="cajaCuenta"><div class="caja-lineas" id="tpvCart"></div>
@@ -1380,7 +1380,8 @@
         // El ticket se cobra en el acto: registramos el cobro por el total con su método de pago.
         let registrado=true; try{ await api("/cobros",{method:"POST",body:JSON.stringify({facturaId:t.id,importe:t.total,metodo})}); }catch(e){ registrado=false; toast("Ticket emitido, pero el cobro no se registró: "+e.message,"err"); }
         tpvUltimoTicket={id:t.id,numero:t.numeroCompleto,total:t.total,metodo,entregado:entregado>=t.total?entregado:0};
-        tpvCart=[]; teclado=""; const cambio=entregado-t.total; if(registrado && !chof(cambio)) toast("Cobrado "+eur(t.total)+(cambio>0?" · cambio "+eur(cambio):""),"ok"); }
+        tpvCart=[]; teclado=""; const cambio=entregado-t.total; if(registrado && !chof(cambio)) toast("Cobrado "+eur(t.total)+(cambio>0?" · cambio "+eur(cambio):""),"ok");
+        alCobrarImpresora(t.id,metodo==="Efectivo",!!impresora?.imprimirAlCobrar); }
       catch(e){ toast(e.message,"err"); }
       finally{ tpvCobrando=false; if(document.getElementById("tpvCart")){ tpvCambio(); tpvPintarUltimo(); } } }
     async function abrirXml(id){ try{
@@ -1398,6 +1399,19 @@
       }catch(e){ toast(e.message,"err"); } }
     // --- Impresión: la impresora de red solo la alcanza un servidor instalado en el local. Si el servidor
     // no tiene impresora (app en la nube), imprime este dispositivo con su propio diálogo de impresión.
+    let impresora=null;   // la del local, si la hay, y qué hace al cobrar
+    async function cargarImpresora(){ try{ impresora=await api("/impresora"); }catch{ impresora=null; } }
+    async function abrirCajon(){ try{ await api("/impresora/cajon",{method:"POST"}); toast("Orden enviada al cajón","ok"); }catch(e){ toast(e.message,"err"); } }
+    // Tras cobrar: abre el cajón si entra efectivo y el local lo tiene activado (lo decide el servidor) y saca el
+    // ticket si se ha pedido. La venta ya está hecha: si la impresora falla, solo se avisa.
+    async function alCobrarImpresora(facturaId,efectivo,ticket){
+      if(!facturaId||(!efectivo&&!ticket)) return;
+      try{ await api(`/facturas/${facturaId}/imprimir?ticket=${ticket}&cajon=${efectivo}`,{method:"POST"}); }
+      catch(e){
+        if(e.codigo!=="impresora.no_configurada"){ toast("Cobrado, pero no se ha impreso. "+e.message,"err"); return; }
+        try{ imprimirEnDispositivo(await pdfFactura(facturaId),"Ticket listo"); }catch(e2){ toast(e2.message,"err"); }
+      }
+    }
     async function imprimirTicket(facturaId){
       try{ await api("/facturas/"+facturaId+"/imprimir",{method:"POST"}); toast("🖨️ Ticket enviado a la impresora","ok"); }
       catch(e){
@@ -1768,6 +1782,20 @@
           const mesa=(mesas.find(m=>m.id===r.mesaId)||{}).nombre, zonas=Object.fromEntries((zs||[]).map(z=>[z.productoId,z.zona]));
           imprimirEnDispositivo(new Blob([comandaCocinaHtml(r,mesa,zonas)],{type:"text/html"}),"Comanda lista"+(mesa?" · "+mesa:"")); }
       }catch(e){ toast(e.message,"err"); } }
+    function panelImpresoraHtml(){ const i=impresora; if(!i||!puede("empresa.ajustes")) return "";
+      if(!i.configurable) return panel("Impresora y cajón",i.direccion
+        ?`<p class="muted" style="margin:0;line-height:1.5">La impresora la ha configurado quien instaló el programa (${esc(i.direccion)}).</p>`
+        :`<p class="muted" style="margin:0;line-height:1.5">Usas el programa por internet, así que los tickets se imprimen desde el navegador del ordenador que tenga la impresora instalada. El cajón se abre con la impresora si lo activas en sus propiedades de Windows.</p>`);
+      const op=(id,si,t)=>`<label style="display:flex;align-items:center;gap:9px;margin:10px 0 0;font-weight:500;cursor:pointer"><input id="${id}" type="checkbox" style="width:auto" ${si?"checked":""}/> ${t}</label>`, hay=!!i.direccion;
+      return panel("Impresora y cajón",`<p class="muted" style="margin:0 0 14px;line-height:1.5">Para impresoras de tickets conectadas con <strong>cable de red</strong> o wifi. La dirección suele salir en la hoja que imprime al encenderla con el botón de papel pulsado. Si la tuya va por USB, deja esto vacío: se imprime desde el navegador.</p>
+        <div class="grid2"><div><label for="im_dir">Dirección de la impresora</label><input id="im_dir" value="${esc(i.direccion||"")}" placeholder="192.168.1.50" autocomplete="off"/></div><div><label for="im_puerto">Puerto (casi siempre 9100)</label><input id="im_puerto" type="number" value="${i.puerto}"/></div></div>
+        ${op("im_cajon",hay?i.abrirCajon:true,"Abrir el cajón al cobrar en efectivo")}${op("im_ticket",i.imprimirAlCobrar,"En la barra, sacar siempre el ticket al cobrar")}${esPro()?op("im_comandas",i.imprimirComandas,"Sacar la comanda en papel al enviar a cocina"):""}
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="btn small" onclick="guardarImpresora()">Guardar</button>${hay?`<button class="btn small secondary" onclick="probarImpresora()">Imprimir una prueba</button><button class="btn small secondary" onclick="abrirCajon()">Abrir el cajón</button>`:""}</div>`); }
+    async function guardarImpresora(){ const si=id=>!!document.getElementById(id)?.checked, direccion=val("im_dir").trim();
+      try{ await api("/impresora",{method:"PUT",body:JSON.stringify({direccion:direccion||null,puerto:Number(val("im_puerto"))||9100,abrirCajon:si("im_cajon"),imprimirAlCobrar:si("im_ticket"),imprimirComandas:si("im_comandas")})});
+        await vAjustes(); toast(direccion?"Impresora guardada. Imprime una prueba para comprobarla.":"Impresora quitada","ok"); }
+      catch(e){ toast(e.message,"err"); } }
+    async function probarImpresora(){ try{ await api("/impresora/prueba",{method:"POST"}); toast("Prueba enviada. Mira si sale el papel.","ok"); }catch(e){ toast(e.message,"err"); } }
     function panelDispositivoHtml(){ if(!esPro()) return "";
       return panel("Este dispositivo",`<label style="display:flex;align-items:center;gap:9px;margin:0;font-weight:500;cursor:pointer"><input type="checkbox" style="width:auto" ${cocinaEnPapel()?"checked":""} onchange="fijarCocinaEnPapel(this.checked)"/> Imprimir aquí la comanda al enviar a cocina</label>
         <p class="muted" style="font-size:12.5px;margin:8px 0 0">Sale separada por Cocina y Barra, sin precios. Déjalo sin marcar si en cocina usáis la pantalla.</p>`); }
@@ -1800,7 +1828,7 @@
           const cambio=metodo==="Efectivo" && cobroCent>=cobroTotalCent() ? (cobroCent-cobroTotalCent())/100 : 0;
           const extra=(desc>0?(" · dto "+desc+"%"):"")+(propina>0?(" · propina "+eur(propina/100)):"");
           chof(cambio); toast((cambio>0?("Cobrado · cambio "+eur(cambio)):("Cobrado · ticket "+(c.numeroTicket||"")))+extra,"ok");
-          recordarImprimir(imprimir); if(imprimir && c.facturaId) await imprimirTicket(c.facturaId);
+          recordarImprimir(imprimir); alCobrarImpresora(c.facturaId,metodo==="Efectivo"||metodo==="Mixto",imprimir);
           vHosteleria(); });
       const ok=document.getElementById("modalOk"); if(ok) ok.textContent="Cobrar";
       cobroPintarEfectivo();
@@ -1894,7 +1922,7 @@
           if(!items.length){ throw new Error("Selecciona al menos un artículo para cobrar."); }
           const imprimir=document.getElementById("rep_print").checked;
           const r=await api("/comandas/"+id+"/cobrar-parcial",{method:"POST",body:JSON.stringify({items,metodo:repartoMetodo})}); chof();
-          recordarImprimir(imprimir); if(imprimir && r.facturaId) await imprimirTicket(r.facturaId);
+          recordarImprimir(imprimir); alCobrarImpresora(r.facturaId,repartoMetodo==="Efectivo",imprimir);
           if(r.cerrada){ toast("Cuenta saldada · ticket "+(r.numeroTicket||""),"ok"); vHosteleria(); }
           else { hosComanda=r.comanda; toast("Ticket "+(r.numeroTicket||"")+" · quedan "+eur(r.comanda.totalPendienteCobro),"ok"); hosRepartir(id); }
         });
@@ -2355,7 +2383,8 @@
       try{ panelMoviles=await panelMovilesHtml(); }catch{}
       let panelAudit="";
       try{ panelAudit=await panelAuditoriaHtml(); }catch(e){ panelAudit=""; }
-      view(panelPlanHtml()+panelDispositivoHtml()+panelMoviles+panelSeries+panelCobroHtml()+panelUsuarios+panelDemoHtml()+panelDatosHtml()+panelAudit);
+      await cargarImpresora();
+      view(panelPlanHtml()+panelImpresoraHtml()+panelDispositivoHtml()+panelMoviles+panelSeries+panelCobroHtml()+panelUsuarios+panelDemoHtml()+panelDatosHtml()+panelAudit);
     }
     // ---- Plan del local (Essential vs Pro) ----
     const PLAN_PRO_FUNCS = ["Móviles de los camareros, emparejados con un QR","Carta QR con autopedido multiidioma","Pedidos del cliente desde el móvil","Comandas a cocina / barra","Reservas con aforo y recordatorios"];

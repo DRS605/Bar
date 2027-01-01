@@ -92,13 +92,13 @@ idempotente. `Comanda.EnviarACocina()` marca lo pendiente y devuelve los artícu
 
 El endpoint imprime la **comanda de cocina** (`GeneradorComandaCocinaEscPos`, en Documentos): mesa,
 hora y artículos **en grande y sin precios** —distinta del ticket de cobro—, en la impresora
-configurada (**mejor esfuerzo**: un fallo de impresión no interrumpe el pedido; sin impresora, solo se
+del local si tiene activado «Sacar la comanda en papel» (**mejor esfuerzo**: un fallo de impresión no interrumpe el pedido; sin impresora, solo se
 marca lo enviado). En el editor de comanda, el botón **«🍳 Cocina»** lo dispara.
 
 Si el servidor no alcanza la impresora (lo normal en la nube), la comanda puede salir **desde el propio
 dispositivo**: se activa en Ajustes → «Este dispositivo» y se recuerda en ese navegador. Sale separada por
-Cocina y Barra, sin precios. Viene desactivada, y no debe activarse si el servidor ya tiene impresora
-configurada (saldría dos veces).
+Cocina y Barra, sin precios. Viene desactivada, y no debe activarse si la impresora del local ya saca las
+comandas (saldrían dos veces).
 
 Cada línea admite una **nota de preparación** (`Nota`, p. ej. «sin cebolla», «poco hecho») que se fija
 con `PUT /comandas/{id}/lineas/{lineaId}/nota` (vacío la borra) y **viaja con el artículo a la comanda

@@ -58,6 +58,8 @@ public sealed class FabricaApiPruebas : WebApplicationFactory<Program>, IAsyncLi
                 // El proceso automático se prueba de forma determinista con /procesar; se apaga aquí.
                 ["FacturacionRecurrente:Activo"] = "false",
                 ["RecordatorioReservas:Activo"] = "false",
+                ["Impresora:ConfigurableEnAjustes"] = "true",
+                ["Impresora:TiempoEsperaMs"] = "1500",
             });
         });
     }

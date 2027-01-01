@@ -35,6 +35,7 @@ public static class RegistroServicios
         servicios.AddScoped<IRepositorioEmpresas>(sp => sp.GetRequiredService<RepositorioEmpresas>());
         servicios.AddScoped<IConsultaEmpresas>(sp => sp.GetRequiredService<RepositorioEmpresas>());
         servicios.AddScoped<IRepositorioMembresias, RepositorioMembresias>();
+        servicios.AddScoped<IRepositorioImpresoras, RepositorioImpresoras>();
         servicios.AddScoped<IRepositorioDispositivos, RepositorioDispositivos>();
         servicios.AddScoped<IRepositorioSeries, RepositorioSeries>();
         servicios.AddScoped<IConsultasOrganizacion, ConsultasOrganizacion>();
@@ -51,6 +52,7 @@ public static class RegistroServicios
         servicios.AddScoped<AgregarMembresia>();
         servicios.AddScoped<CambiarRolMembresia>();
         servicios.AddScoped<RevocarMembresia>();
+        servicios.AddScoped<GuardarImpresora>();
         servicios.AddScoped<CrearCodigoEmparejado>();
         servicios.AddScoped<EmisorSesionDispositivo>();
         servicios.AddScoped<EmparejarDispositivo>();
