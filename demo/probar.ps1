@@ -40,7 +40,7 @@ try {
     $carta = Invoke-RestMethod "$u/carta/$($s.Empresa)/datos?idioma=es"
     Comprobar "menú del día en la carta pública" $carta.menuDia.precio 12.5
     $comanda = Invoke-RestMethod "$u/comandas" -Headers $c -Method Post -ContentType "application/json" -Body (@{ mesaId = ($mesas | Where-Object nombre -eq "Mesa 2").id } | ConvertTo-Json)
-    $caña = (Invoke-RestMethod "$u/productos" -Headers $c | Where-Object nombre -eq "Caña").id
+    $caña = ((Invoke-RestMethod "$u/productos" -Headers $c) | Where-Object nombre -eq "Caña").id
     Invoke-RestMethod "$u/comandas/$($comanda.id)/lineas" -Headers $c -Method Post -ContentType "application/json" -Body (@{ productoId = $caña; cantidad = 2 } | ConvertTo-Json) | Out-Null
     $ticket = Invoke-RestMethod "$u/comandas/$($comanda.id)/cobrar" -Headers $c -Method Post -ContentType "application/json" -Body '{"metodo":"Efectivo"}'
     Comprobar "cobro de dos cañas" $ticket.total 3
