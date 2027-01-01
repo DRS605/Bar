@@ -256,5 +256,5 @@ en el móvil hay un botón fijo «Ver cuenta».
   *Efectivo* es lo que entrega el cliente: avisa si falta y calcula la devolución, que queda en «Última venta».
 - **Cobro en el TPV:** un toque en Efectivo, Tarjeta o Bizum emite el ticket y registra el cobro. El camarero puede
   hacerlo (`/tickets` y `/cobros` aceptan `hosteleria.gestionar`). Un doble toque no emite dos tickets.
-- **Al cobrar** (TPV, mesa, cuenta repartida o factura) sale el personaje pelirrojo que dice «¡Hace chof!» con el
-  cambio. Dura menos de tres segundos y no bloquea los toques (`chof()` en `index.html`).
+- **Al cobrar** (TPV, mesa, cuenta repartida o factura) sale al azar, más o menos una de cada tres veces, el
+  personaje pelirrojo que dice «¡Hace chof!» con el cambio; si no sale, el cambio va en el aviso normal. Dura menos de tres segundos y no bloquea los toques (`chof()` en `index.html`).
