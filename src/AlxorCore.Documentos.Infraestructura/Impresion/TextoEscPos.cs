@@ -53,6 +53,15 @@ internal static class TextoEscPos
         return i + new string(' ', Math.Max(1, ancho - i.Length - der.Length)) + der;
     }
 
+    /// <summary>Línea del total: a doble tamaño o, si el importe no cabe así, solo a doble alto.</summary>
+    public static byte[] Total(string importe, int columnas)
+    {
+        var cabe = "TOTAL ".Length + importe.Length <= columnas / 2;
+        return new byte[] { 0x1D, 0x21, cabe ? (byte)0x11 : (byte)0x01 }       // GS ! tamaño
+            .Concat(Codificar(IzqDer("TOTAL", importe, cabe ? columnas / 2 : columnas)))
+            .Concat(new byte[] { 0x0A, 0x1D, 0x21, 0x00 }).ToArray();
+    }
+
     /// <summary>Avance y corte. En papel estrecho avanza más: muchas de esas impresoras no cortan y el papel se arranca a mano.</summary>
     public static byte[] Fin(int columnas) =>
         Enumerable.Repeat((byte)0x0A, columnas < 48 ? 5 : 3).Concat(new byte[] { 0x1D, 0x56, 0x42, 0x00 }).ToArray();   // GS V B

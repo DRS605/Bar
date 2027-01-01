@@ -62,9 +62,7 @@ internal sealed class GeneradorCuentaEscPos : IGeneradorCuenta
         Linea(TextoEscPos.IzqDer("IVA", Eur(datos.CuotaIva), columnas));
 
         // Total destacado.
-        Bytes(NegritaOn); Bytes(TamanoDoble);
-        Linea(TextoEscPos.IzqDer("TOTAL", Eur(datos.Total), columnas / 2));
-        Bytes(TamanoNormal); Bytes(NegritaOff);
+        Bytes(NegritaOn); Bytes(TextoEscPos.Total(Eur(datos.Total), columnas)); Bytes(NegritaOff);
 
         if (!string.IsNullOrWhiteSpace(datos.Notas))
         {

@@ -72,9 +72,7 @@ internal sealed class GeneradorTicketEscPos : IGeneradorTicketEscPos
         Linea(TextoEscPos.IzqDer("IVA", Eur(factura.CuotaIva), columnas));
 
         // Total destacado.
-        Bytes(NegritaOn); Bytes(TamanoDoble);
-        Linea(TextoEscPos.IzqDer("TOTAL", Eur(factura.Total), columnas / 2));
-        Bytes(TamanoNormal); Bytes(NegritaOff);
+        Bytes(NegritaOn); Bytes(TextoEscPos.Total(Eur(factura.Total), columnas)); Bytes(NegritaOff);
 
         // VeriFactu: leyenda + QR de cotejo de la AEAT (solo cuando los registros se remiten).
         if (_leyenda.Mostrar && !string.IsNullOrEmpty(factura.Huella))
