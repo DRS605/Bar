@@ -10,5 +10,5 @@ public sealed record DatosComandaCocina(string Mesa, DateTimeOffset Hora, IReadO
 public interface IGeneradorComandaCocina
 {
     /// <summary>Genera los bytes ESC/POS de la comanda de cocina.</summary>
-    byte[] Generar(DatosComandaCocina datos);
+    byte[] Generar(DatosComandaCocina datos, int columnas = 48);
 }

@@ -9,7 +9,7 @@ using AlxorCore.Organizacion.Aplicacion.Puertos;
 namespace AlxorCore.Api.Endpoints;
 
 /// <summary>Impresora del local: si se puede poner aquí y, si hay, cuál es y qué hace al cobrar.</summary>
-public sealed record ImpresoraDto(bool Configurable, string? Direccion, int Puerto, string? NombreWindows, bool AbrirCajon, bool ImprimirAlCobrar, bool ImprimirComandas);
+public sealed record ImpresoraDto(bool Configurable, string? Direccion, int Puerto, string? NombreWindows, bool AbrirCajon, bool ImprimirAlCobrar, bool ImprimirComandas, bool PapelEstrecho);
 
 /// <summary>Impresoras instaladas en el ordenador del programa. «Disponible» es falso si no es un Windows.</summary>
 public sealed record ImpresorasInstaladasDto(bool Disponible, IReadOnlyList<string> Nombres);
@@ -51,7 +51,7 @@ public static class EndpointsImpresora
     {
         var d = await impresora.DestinoAsync(ct).ConfigureAwait(false);
         return Results.Ok(new ImpresoraDto(impresora.ConfigurableEnAjustes, d?.Direccion, d?.Puerto ?? 9100, d?.NombreWindows,
-            d?.AbrirCajon ?? false, d?.ImprimirAlCobrar ?? false, d?.ImprimirComandas ?? false));
+            d?.AbrirCajon ?? false, d?.ImprimirAlCobrar ?? false, d?.ImprimirComandas ?? false, d?.PapelEstrecho ?? false));
     }
 
     // En un servidor compartido no se enseñan las impresoras de la máquina.
@@ -84,7 +84,8 @@ public static class EndpointsImpresora
         IContextoEmpresa contexto, IConsultaEmpresas empresas, IGeneradorOrdenesImpresora ordenes, IImpresoraTickets impresora, CancellationToken ct)
     {
         var empresa = contexto.EmpresaId is { } id ? await empresas.ObtenerAsync(id, ct).ConfigureAwait(false) : null;
-        return (await impresora.ImprimirAsync(ordenes.Prueba(empresa?.RazonSocial ?? "BarQuery"), ct).ConfigureAwait(false)).ASinContenido();
+        var destino = await impresora.DestinoAsync(ct).ConfigureAwait(false);
+        return (await impresora.ImprimirAsync(ordenes.Prueba(empresa?.RazonSocial ?? "BarQuery", destino?.Columnas ?? 48), ct).ConfigureAwait(false)).ASinContenido();
     }
 
     private static async Task<IResult> AbrirCajonAsync(IGeneradorOrdenesImpresora ordenes, IImpresoraTickets impresora, CancellationToken ct) =>

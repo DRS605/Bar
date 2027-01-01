@@ -113,7 +113,7 @@ Con Bar Query instalado **en el propio bar**, ve a **Ajustes → «Impresora y c
 - **Con cable de red o wifi:** escribe su **dirección**, por ejemplo `192.168.1.50`. Suele salir en la hoja que imprime
   al encenderla con el botón de papel pulsado. Resérvala en el router para que no cambie. El puerto es casi siempre **9100**.
 
-Elige si quieres abrir el cajón al cobrar en efectivo, sacar siempre el ticket en la barra y sacar las comandas en papel.
+Elige el **ancho del papel** (80 o 58 mm), si quieres abrir el cajón al cobrar en efectivo, sacar siempre el ticket en la barra y sacar las comandas en papel.
 Guarda y pulsa **«Imprimir una prueba»** y **«Abrir el cajón»**. El cajón tiene que estar enchufado a la impresora.
 
 Ese apartado se activa con `Impresora__ConfigurableEnAjustes: "true"`, ya puesto en `docker-compose.override.yml`. Con
@@ -122,7 +122,7 @@ Ese apartado se activa con `Impresora__ConfigurableEnAjustes: "true"`, ya puesto
 Si no pones ninguna, el ticket se imprime desde el navegador.
 
 > Sin impresora configurada, el cobro funciona igual (solo omite la impresión). Prueba con papel al
-> conectar la tuya: el formato ESC/POS es estándar (80 mm), pero conviene verificarlo con tu modelo.
+> conectar la tuya: el formato ESC/POS es estándar, pero conviene verificarlo con tu modelo.
 
 ---
 

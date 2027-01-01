@@ -6,7 +6,7 @@ using AlxorCore.Organizacion.Dominio;
 namespace AlxorCore.Organizacion.Aplicacion.CasosDeUso;
 
 /// <summary>Ajustes de la impresora del local. Sin dirección ni nombre en Windows significa «sin impresora».</summary>
-public sealed record DatosImpresora(string? Direccion, int Puerto = ImpresoraLocal.PuertoHabitual, bool AbrirCajon = false, bool ImprimirAlCobrar = false, bool ImprimirComandas = false, string? NombreWindows = null);
+public sealed record DatosImpresora(string? Direccion, int Puerto = ImpresoraLocal.PuertoHabitual, bool AbrirCajon = false, bool ImprimirAlCobrar = false, bool ImprimirComandas = false, string? NombreWindows = null, bool PapelEstrecho = false);
 
 /// <summary>Caso de uso: guardar (o quitar, si no se indica ninguna) la impresora del local.</summary>
 public sealed class GuardarImpresora
@@ -36,7 +36,7 @@ public sealed class GuardarImpresora
         }
         else if (impresora is not null)
         {
-            var cambio = impresora.Configurar(datos.Direccion, datos.Puerto, datos.NombreWindows, datos.AbrirCajon, datos.ImprimirAlCobrar, datos.ImprimirComandas, _reloj);
+            var cambio = impresora.Configurar(datos.Direccion, datos.Puerto, datos.NombreWindows, datos.AbrirCajon, datos.ImprimirAlCobrar, datos.ImprimirComandas, datos.PapelEstrecho, _reloj);
             if (cambio.EsFallo)
             {
                 return cambio;
@@ -44,7 +44,7 @@ public sealed class GuardarImpresora
         }
         else
         {
-            var nueva = ImpresoraLocal.Crear(empresaId, datos.Direccion, datos.Puerto, datos.NombreWindows, datos.AbrirCajon, datos.ImprimirAlCobrar, datos.ImprimirComandas, _reloj);
+            var nueva = ImpresoraLocal.Crear(empresaId, datos.Direccion, datos.Puerto, datos.NombreWindows, datos.AbrirCajon, datos.ImprimirAlCobrar, datos.ImprimirComandas, datos.PapelEstrecho, _reloj);
             if (nueva.EsFallo)
             {
                 return Resultado.Fallo(nueva.Error);

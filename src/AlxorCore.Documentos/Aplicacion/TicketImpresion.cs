@@ -9,7 +9,7 @@ namespace AlxorCore.Documentos.Aplicacion;
 public interface IGeneradorTicketEscPos
 {
     /// <summary>Genera los bytes ESC/POS del ticket con los datos del emisor (la empresa).</summary>
-    byte[] Generar(FacturaDto factura, EmpresaDto emisor);
+    byte[] Generar(FacturaDto factura, EmpresaDto emisor, int columnas = 48);
 }
 
 /// <summary>Puerto de las órdenes sueltas a la impresora, también en ESC/POS.</summary>
@@ -18,12 +18,17 @@ public interface IGeneradorOrdenesImpresora
     /// <summary>Impulso que abre el cajón del dinero enchufado a la impresora.</summary>
     byte[] AbrirCajon();
 
-    /// <summary>Hoja de prueba para comprobar conexión, acentos y corte.</summary>
-    byte[] Prueba(string local);
+    /// <summary>Hoja de prueba para comprobar conexión, acentos, ancho del papel y corte.</summary>
+    byte[] Prueba(string local, int columnas = 48);
 }
 
 /// <summary>Impresora a la que van los trabajos del local activo: por red (dirección) o instalada en Windows (nombre).</summary>
-public sealed record DestinoImpresora(string? Direccion, int Puerto, string? NombreWindows, bool AbrirCajon, bool ImprimirAlCobrar, bool ImprimirComandas);
+public sealed record DestinoImpresora(
+    string? Direccion, int Puerto, string? NombreWindows, bool AbrirCajon, bool ImprimirAlCobrar, bool ImprimirComandas, bool PapelEstrecho)
+{
+    /// <summary>Letras por línea: 32 en papel de 58 mm y 48 en el de 80 mm.</summary>
+    public int Columnas => PapelEstrecho ? 32 : 48;
+}
 
 /// <summary>Impresoras instaladas en el ordenador donde corre el programa (las USB, entre otras). Solo en Windows.</summary>
 public interface IImpresorasInstaladas
@@ -60,12 +65,14 @@ public sealed class ObtenerTicketEscPos
     private readonly IConsultaFacturas _facturas;
     private readonly IConsultaEmpresas _empresas;
     private readonly IGeneradorTicketEscPos _generador;
+    private readonly IImpresoraTickets _impresora;
 
-    public ObtenerTicketEscPos(IConsultaFacturas facturas, IConsultaEmpresas empresas, IGeneradorTicketEscPos generador)
+    public ObtenerTicketEscPos(IConsultaFacturas facturas, IConsultaEmpresas empresas, IGeneradorTicketEscPos generador, IImpresoraTickets impresora)
     {
         _facturas = facturas;
         _empresas = empresas;
         _generador = generador;
+        _impresora = impresora;
     }
 
     public async Task<Resultado<DocumentoImpresion>> EjecutarAsync(Guid empresaId, Guid facturaId, CancellationToken ct = default)
@@ -82,7 +89,8 @@ public sealed class ObtenerTicketEscPos
             return Resultado.Fallo<DocumentoImpresion>(Error.NoEncontrado("empresa.no_encontrada", "La empresa no existe."));
         }
 
-        var bytes = _generador.Generar(factura, empresa);
+        var destino = await _impresora.DestinoAsync(ct).ConfigureAwait(false);
+        var bytes = _generador.Generar(factura, empresa, destino?.Columnas ?? 48);
         return Resultado.Ok(new DocumentoImpresion($"{factura.NumeroCompleto.Replace('/', '-')}.escpos", bytes));
     }
 }

@@ -39,11 +39,13 @@ internal sealed class ImpresoraTicketsLocal : IImpresoraTickets
         if (_opciones.ConfigurableEnAjustes && _contexto.EmpresaId is { } empresaId
             && await _impresoras.ObtenerAsync(empresaId, ct).ConfigureAwait(false) is { } propia)
         {
-            return new DestinoImpresora(propia.Direccion, propia.Puerto, propia.NombreWindows, propia.AbrirCajon, propia.ImprimirAlCobrar, propia.ImprimirComandas);
+            return new DestinoImpresora(propia.Direccion, propia.Puerto, propia.NombreWindows,
+                propia.AbrirCajon, propia.ImprimirAlCobrar, propia.ImprimirComandas, propia.PapelEstrecho);
         }
 
         return _opciones.Configurada
-            ? new DestinoImpresora(_opciones.Host, _opciones.Puerto, null, _opciones.AbrirCajon, _opciones.ImprimirAlCobrar, _opciones.ImprimirComandas)
+            ? new DestinoImpresora(_opciones.Host, _opciones.Puerto, null,
+                _opciones.AbrirCajon, _opciones.ImprimirAlCobrar, _opciones.ImprimirComandas, _opciones.PapelEstrecho)
             : null;
     }
 

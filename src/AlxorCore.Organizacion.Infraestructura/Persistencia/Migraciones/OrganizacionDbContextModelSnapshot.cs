@@ -189,6 +189,10 @@ namespace AlxorCore.Organizacion.Infraestructura.Persistencia.Migraciones
                         .HasColumnType("character varying(220)")
                         .HasColumnName("nombre_windows");
 
+                    b.Property<bool>("PapelEstrecho")
+                        .HasColumnType("boolean")
+                        .HasColumnName("papel_estrecho");
+
                     b.Property<int>("Puerto")
                         .HasColumnType("integer")
                         .HasColumnName("puerto");

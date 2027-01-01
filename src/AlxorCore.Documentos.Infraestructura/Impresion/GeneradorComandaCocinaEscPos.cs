@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using AlxorCore.Documentos.Aplicacion;
 using AlxorCore.Nucleo.Tiempo;
 
@@ -13,7 +12,6 @@ namespace AlxorCore.Documentos.Infraestructura.Impresion;
 internal sealed class GeneradorComandaCocinaEscPos : IGeneradorComandaCocina
 {
     private static readonly NumberFormatInfo Es = new() { NumberDecimalSeparator = ",", NumberGroupSeparator = ".", NumberGroupSizes = new[] { 3 } };
-    private static readonly Encoding Cp858 = CrearCodificacion();
 
     private static readonly byte[] Inicializar = { 0x1B, 0x40 };
     private static readonly byte[] SeleccionarCp = { 0x1B, 0x74, 19 };
@@ -24,15 +22,15 @@ internal sealed class GeneradorComandaCocinaEscPos : IGeneradorComandaCocina
     private static readonly byte[] TamanoDoble = { 0x1D, 0x21, 0x11 };
     private static readonly byte[] TamanoAlto = { 0x1D, 0x21, 0x01 };  // solo doble alto
     private static readonly byte[] TamanoNormal = { 0x1D, 0x21, 0x00 };
-    private static readonly byte[] CortarPapel = { 0x1D, 0x56, 0x42, 0x00 };
 
-    public byte[] Generar(DatosComandaCocina datos)
+    public byte[] Generar(DatosComandaCocina datos, int columnas = 48)
     {
         ArgumentNullException.ThrowIfNull(datos);
 
         using var flujo = new MemoryStream();
         void Bytes(byte[] b) => flujo.Write(b, 0, b.Length);
-        void Linea(string t = "") { var b = Cp858.GetBytes(t); flujo.Write(b, 0, b.Length); flujo.WriteByte(0x0A); }
+        void Linea(string t = "") { Bytes(TextoEscPos.Codificar(t)); flujo.WriteByte(0x0A); }
+        void Parrafo(string? t, int ancho) { foreach (var l in TextoEscPos.Partir(t, ancho)) { Linea(l); } }
 
         Bytes(Inicializar);
         Bytes(SeleccionarCp);
@@ -40,7 +38,7 @@ internal sealed class GeneradorComandaCocinaEscPos : IGeneradorComandaCocina
         // Cabecera grande y centrada: mesa y hora.
         Bytes(AlinearCentro);
         Bytes(NegritaOn); Bytes(TamanoDoble);
-        Linea(datos.Mesa);
+        Parrafo(datos.Mesa, columnas / 2);
         Bytes(TamanoNormal);
         Linea(HoraLocal.De(datos.Hora).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture));
         Bytes(NegritaOff);
@@ -66,11 +64,11 @@ internal sealed class GeneradorComandaCocinaEscPos : IGeneradorComandaCocina
 
             foreach (var l in g)
             {
-                Linea($"{Cantidad(l.Cantidad)} x {l.Descripcion}");
+                Parrafo($"{Cantidad(l.Cantidad)} x {l.Descripcion}", columnas);
                 if (!string.IsNullOrWhiteSpace(l.Nota))
                 {
                     Bytes(TamanoNormal);
-                    Linea($"   > {l.Nota}");
+                    Parrafo($"   > {l.Nota}", columnas);
                     Bytes(TamanoAlto);
                 }
             }
@@ -81,20 +79,13 @@ internal sealed class GeneradorComandaCocinaEscPos : IGeneradorComandaCocina
 
         if (!string.IsNullOrWhiteSpace(datos.Notas))
         {
-            Linea($"Nota: {datos.Notas}");
+            Parrafo($"Nota: {datos.Notas}", columnas);
         }
 
-        Linea(); Linea(); Linea();
-        Bytes(CortarPapel);
+        Bytes(TextoEscPos.Fin(columnas));
         return flujo.ToArray();
     }
 
     private static string Cantidad(decimal cantidad) =>
         cantidad == Math.Truncate(cantidad) ? ((long)cantidad).ToString(Es) : cantidad.ToString("0.###", Es);
-
-    private static Encoding CrearCodificacion()
-    {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        return Encoding.GetEncoding(858);
-    }
 }

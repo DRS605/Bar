@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using AlxorCore.Documentos.Aplicacion;
 using AlxorCore.Nucleo.Tiempo;
 
@@ -13,11 +12,9 @@ namespace AlxorCore.Documentos.Infraestructura.Impresion;
 /// </summary>
 internal sealed class GeneradorCuentaEscPos : IGeneradorCuenta
 {
-    private const int Ancho = 48;                 // columnas del papel de 80 mm en fuente A
     private const int PaginaCodigos858 = 19;      // tabla ESC/POS para la página de códigos 858 (Epson)
 
     private static readonly NumberFormatInfo Es = new() { NumberDecimalSeparator = ",", NumberGroupSeparator = ".", NumberGroupSizes = new[] { 3 } };
-    private static readonly Encoding Cp858 = CrearCodificacion();
 
     private static readonly byte[] Inicializar = { 0x1B, 0x40 };
     private static readonly byte[] SeleccionarCp = { 0x1B, 0x74, PaginaCodigos858 };
@@ -27,16 +24,15 @@ internal sealed class GeneradorCuentaEscPos : IGeneradorCuenta
     private static readonly byte[] NegritaOff = { 0x1B, 0x45, 0x00 };
     private static readonly byte[] TamanoDoble = { 0x1D, 0x21, 0x11 };
     private static readonly byte[] TamanoNormal = { 0x1D, 0x21, 0x00 };
-    private static readonly byte[] CortarPapel = { 0x1D, 0x56, 0x42, 0x00 };
 
-    public byte[] Generar(DatosCuenta datos)
+    public byte[] Generar(DatosCuenta datos, int columnas = 48)
     {
         ArgumentNullException.ThrowIfNull(datos);
 
         using var flujo = new MemoryStream();
         void Bytes(byte[] b) => flujo.Write(b, 0, b.Length);
-        void Texto(string t) { var b = Cp858.GetBytes(t); flujo.Write(b, 0, b.Length); }
-        void Linea(string t = "") { Texto(t); flujo.WriteByte(0x0A); }
+        void Linea(string t = "") { Bytes(TextoEscPos.Codificar(t)); flujo.WriteByte(0x0A); }
+        void Parrafo(string? t, int ancho) { foreach (var l in TextoEscPos.Partir(t, ancho)) { Linea(l); } }
 
         Bytes(Inicializar);
         Bytes(SeleccionarCp);
@@ -44,36 +40,36 @@ internal sealed class GeneradorCuentaEscPos : IGeneradorCuenta
         // Cabecera: nombre del local grande y centrado, mesa y hora.
         Bytes(AlinearCentro);
         Bytes(NegritaOn); Bytes(TamanoDoble);
-        Linea(Recortar(datos.Local, Ancho / 2));
+        Parrafo(datos.Local, columnas / 2);
         Bytes(TamanoNormal);
         Linea("CUENTA");
         Bytes(NegritaOff);
-        Linea(datos.Mesa);
+        Parrafo(datos.Mesa, columnas);
         Linea(HoraLocal.De(datos.Hora).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture));
 
         // Cuerpo: una o dos líneas por consumición.
         Bytes(AlinearIzq);
-        Linea(new string('-', Ancho));
+        Linea(new string('-', columnas));
         foreach (var l in datos.Lineas)
         {
-            Linea(Recortar(l.Descripcion, Ancho));
+            Parrafo(l.Descripcion, columnas);
             var detalle = $"  {Cantidad(l.Cantidad)} x {Eur(l.PrecioUnitario)}";
-            Linea(IzqDer(detalle, Eur(l.Total)));
+            Linea(TextoEscPos.IzqDer(detalle, Eur(l.Total), columnas));
         }
 
-        Linea(new string('-', Ancho));
-        Linea(IzqDer("Base imponible", Eur(datos.Base)));
-        Linea(IzqDer("IVA", Eur(datos.CuotaIva)));
+        Linea(new string('-', columnas));
+        Linea(TextoEscPos.IzqDer("Base imponible", Eur(datos.Base), columnas));
+        Linea(TextoEscPos.IzqDer("IVA", Eur(datos.CuotaIva), columnas));
 
         // Total destacado.
         Bytes(NegritaOn); Bytes(TamanoDoble);
-        Linea(IzqDer("TOTAL", Eur(datos.Total), Ancho / 2));
+        Linea(TextoEscPos.IzqDer("TOTAL", Eur(datos.Total), columnas / 2));
         Bytes(TamanoNormal); Bytes(NegritaOff);
 
         if (!string.IsNullOrWhiteSpace(datos.Notas))
         {
             Bytes(AlinearIzq);
-            Linea($"Nota: {datos.Notas}");
+            Parrafo($"Nota: {datos.Notas}", columnas);
         }
 
         // Pie: deja claro que NO es la factura.
@@ -82,10 +78,8 @@ internal sealed class GeneradorCuentaEscPos : IGeneradorCuenta
         Bytes(NegritaOn);
         Linea("Documento sin valor fiscal");
         Bytes(NegritaOff);
-        Linea("No es una factura. Pida su ticket al pagar.");
-        Linea(); Linea(); Linea();
-
-        Bytes(CortarPapel);
+        Parrafo("No es una factura. Pida su ticket al pagar.", columnas);
+        Bytes(TextoEscPos.Fin(columnas));
         return flujo.ToArray();
     }
 
@@ -93,22 +87,4 @@ internal sealed class GeneradorCuentaEscPos : IGeneradorCuenta
 
     private static string Cantidad(decimal cantidad) =>
         cantidad == Math.Truncate(cantidad) ? ((long)cantidad).ToString(Es) : cantidad.ToString("0.###", Es);
-
-    private static string Recortar(string texto, int ancho) =>
-        string.IsNullOrEmpty(texto) ? string.Empty : (texto.Length > ancho ? texto[..ancho] : texto);
-
-    private static string IzqDer(string izq, string der, int ancho = Ancho)
-    {
-        var huecoMin = 1;
-        var maxIzq = Math.Max(0, ancho - der.Length - huecoMin);
-        var i = izq.Length > maxIzq ? izq[..maxIzq] : izq;
-        var relleno = Math.Max(huecoMin, ancho - i.Length - der.Length);
-        return i + new string(' ', relleno) + der;
-    }
-
-    private static Encoding CrearCodificacion()
-    {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-        return Encoding.GetEncoding(858);
-    }
 }

@@ -745,7 +745,7 @@ public static class EndpointsHosteleria
         var resultado = await caso.EjecutarAsync(id, ct).ConfigureAwait(false);
 
         // Imprimir la comanda de cocina de los artículos nuevos (mejor esfuerzo: no bloquea el pedido).
-        if (resultado.EsCorrecto && resultado.Valor.Articulos.Count > 0 && await impresora.DestinoAsync(ct).ConfigureAwait(false) is { ImprimirComandas: true })
+        if (resultado.EsCorrecto && resultado.Valor.Articulos.Count > 0 && await impresora.DestinoAsync(ct).ConfigureAwait(false) is { ImprimirComandas: true } destino)
         {
             var mesa = await mesas.ObtenerAsync(resultado.Valor.MesaId, ct).ConfigureAwait(false);
             var mapaZonas = (await zonas.ListarPorEmpresaAsync(contexto.EmpresaId.Value, ct).ConfigureAwait(false))
@@ -756,7 +756,7 @@ public static class EndpointsHosteleria
                 resultado.Valor.Articulos.Select(a => new LineaCocina(a.Cantidad, a.Descripcion, a.Nota,
                     mapaZonas.TryGetValue(a.ProductoId, out var z) ? z : null)).ToList(),
                 resultado.Valor.Notas);
-            await impresora.ImprimirAsync(generador.Generar(datos), ct).ConfigureAwait(false);   // si falla, queda en el registro
+            await impresora.ImprimirAsync(generador.Generar(datos, destino.Columnas), ct).ConfigureAwait(false);   // si falla, queda en el registro
         }
 
         return resultado.AOk();
@@ -884,7 +884,7 @@ public static class EndpointsHosteleria
 
     private static async Task<IResult> DescargarCuentaAsync(
         Guid id, IContextoEmpresa contexto, IConsultaComandas comandas, IConsultaMesas mesas,
-        IConsultaEmpresas empresas, IGeneradorCuenta generador, IReloj reloj, CancellationToken ct)
+        IConsultaEmpresas empresas, IGeneradorCuenta generador, IImpresoraTickets impresora, IReloj reloj, CancellationToken ct)
     {
         if (contexto.EmpresaId is null)
         {
@@ -897,7 +897,8 @@ public static class EndpointsHosteleria
             return ResultadosHttp.AProblema(datos.Error);
         }
 
-        return Results.File(generador.Generar(datos.Valor), "application/octet-stream", $"cuenta-{datos.Valor.Mesa}.escpos");
+        var destino = await impresora.DestinoAsync(ct).ConfigureAwait(false);
+        return Results.File(generador.Generar(datos.Valor, destino?.Columnas ?? 48), "application/octet-stream", $"cuenta-{datos.Valor.Mesa}.escpos");
     }
 
     private static async Task<IResult> ImprimirCuentaAsync(
@@ -915,7 +916,8 @@ public static class EndpointsHosteleria
             return ResultadosHttp.AProblema(datos.Error);
         }
 
-        return (await impresora.ImprimirAsync(generador.Generar(datos.Valor), ct).ConfigureAwait(false)).ASinContenido();
+        var destino = await impresora.DestinoAsync(ct).ConfigureAwait(false);
+        return (await impresora.ImprimirAsync(generador.Generar(datos.Valor, destino?.Columnas ?? 48), ct).ConfigureAwait(false)).ASinContenido();
     }
 
     private static async Task<IResult> MoverComandaAsync(Guid id, DatosMoverComanda datos, IContextoEmpresa contexto, MoverComanda caso, CancellationToken ct)

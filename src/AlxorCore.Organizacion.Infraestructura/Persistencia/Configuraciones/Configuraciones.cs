@@ -104,6 +104,7 @@ internal sealed class ConfiguracionImpresora : IEntityTypeConfiguration<Impresor
         builder.Property(i => i.AbrirCajon).HasColumnName("abrir_cajon").IsRequired();
         builder.Property(i => i.ImprimirAlCobrar).HasColumnName("imprimir_al_cobrar").IsRequired();
         builder.Property(i => i.ImprimirComandas).HasColumnName("imprimir_comandas").IsRequired();
+        builder.Property(i => i.PapelEstrecho).HasColumnName("papel_estrecho").IsRequired();
         builder.Property(i => i.ActualizadaEn).HasColumnName("actualizada_en").IsRequired();
         builder.HasIndex(i => i.EmpresaId).IsUnique().HasDatabaseName("ux_impresora_empresa");
         builder.Ignore(i => i.EventosDominio);

@@ -125,4 +125,16 @@ public class GeneradorTicketEscPosTests
 
         return false;
     }
+
+    [Theory]
+    [InlineData(32)]
+    [InlineData(48)]
+    public void Cabe_entero_en_el_papel(int columnas)
+    {
+        var lineas = PapelEstrechoTests.Lineas(Generador(remiteAeat: true).Generar(FacturaConHuella(), Empresa(), columnas));
+
+        lineas.Should().OnlyContain(l => l.Ancho <= columnas);
+        lineas.Should().Contain(l => l.Texto == new string('-', columnas));
+        lineas.Should().Contain(l => l.Texto.StartsWith("TOTAL") && l.Ancho == columnas);
+    }
 }

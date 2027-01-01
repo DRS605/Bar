@@ -27,6 +27,9 @@ public sealed class OpcionesImpresora
     /// <summary>Sacar la comanda en papel al enviar a cocina.</summary>
     public bool ImprimirComandas { get; set; } = true;
 
+    /// <summary>La impresora usa papel de 58 mm en vez de 80.</summary>
+    public bool PapelEstrecho { get; set; }
+
     /// <summary>
     /// Permite que cada local ponga su impresora en Ajustes. Actívalo <b>solo si el programa está instalado en el
     /// bar</b>: en un servidor compartido, un cliente podría usarlo para conectar con equipos de la red del servidor.

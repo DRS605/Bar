@@ -21,5 +21,5 @@ public sealed record DatosCuenta(
 public interface IGeneradorCuenta
 {
     /// <summary>Genera los bytes ESC/POS de la cuenta previa.</summary>
-    byte[] Generar(DatosCuenta datos);
+    byte[] Generar(DatosCuenta datos, int columnas = 48);
 }

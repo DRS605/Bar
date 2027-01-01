@@ -46,16 +46,19 @@ public sealed class ImpresoraLocal : RaizAgregadoEmpresa<Guid>
     /// <summary>Sacar la comanda en papel al enviar a cocina.</summary>
     public bool ImprimirComandas { get; private set; }
 
+    /// <summary>Usa papel de 58 mm en vez de 80.</summary>
+    public bool PapelEstrecho { get; private set; }
+
     public DateTimeOffset ActualizadaEn { get; private set; }
 
-    public static Resultado<ImpresoraLocal> Crear(Guid empresaId, string? direccion, int puerto, string? nombreWindows, bool abrirCajon, bool imprimirAlCobrar, bool imprimirComandas, IReloj reloj)
+    public static Resultado<ImpresoraLocal> Crear(Guid empresaId, string? direccion, int puerto, string? nombreWindows, bool abrirCajon, bool imprimirAlCobrar, bool imprimirComandas, bool papelEstrecho, IReloj reloj)
     {
         var impresora = new ImpresoraLocal(Guid.NewGuid(), empresaId);
-        var resultado = impresora.Configurar(direccion, puerto, nombreWindows, abrirCajon, imprimirAlCobrar, imprimirComandas, reloj);
+        var resultado = impresora.Configurar(direccion, puerto, nombreWindows, abrirCajon, imprimirAlCobrar, imprimirComandas, papelEstrecho, reloj);
         return resultado.EsCorrecto ? Resultado.Ok(impresora) : Resultado.Fallo<ImpresoraLocal>(resultado.Error);
     }
 
-    public Resultado Configurar(string? direccion, int puerto, string? nombreWindows, bool abrirCajon, bool imprimirAlCobrar, bool imprimirComandas, IReloj reloj)
+    public Resultado Configurar(string? direccion, int puerto, string? nombreWindows, bool abrirCajon, bool imprimirAlCobrar, bool imprimirComandas, bool papelEstrecho, IReloj reloj)
     {
         ArgumentNullException.ThrowIfNull(reloj);
 
@@ -66,7 +69,7 @@ public sealed class ImpresoraLocal : RaizAgregadoEmpresa<Guid>
                 return Resultado.Fallo(Error.Validacion("impresora.nombre", "El nombre de la impresora es demasiado largo."));
             }
 
-            Fijar(null, PuertoHabitual, nombreWindows, abrirCajon, imprimirAlCobrar, imprimirComandas, reloj);
+            Fijar(null, PuertoHabitual, nombreWindows, abrirCajon, imprimirAlCobrar, imprimirComandas, papelEstrecho, reloj);
             return Resultado.Ok();
         }
 
@@ -82,11 +85,11 @@ public sealed class ImpresoraLocal : RaizAgregadoEmpresa<Guid>
             return Resultado.Fallo(Error.Validacion("impresora.puerto", "El puerto debe estar entre 1 y 65535 (lo habitual es 9100)."));
         }
 
-        Fijar(ip.ToString(), puerto, null, abrirCajon, imprimirAlCobrar, imprimirComandas, reloj);
+        Fijar(ip.ToString(), puerto, null, abrirCajon, imprimirAlCobrar, imprimirComandas, papelEstrecho, reloj);
         return Resultado.Ok();
     }
 
-    private void Fijar(string? direccion, int puerto, string? nombreWindows, bool abrirCajon, bool imprimirAlCobrar, bool imprimirComandas, IReloj reloj)
+    private void Fijar(string? direccion, int puerto, string? nombreWindows, bool abrirCajon, bool imprimirAlCobrar, bool imprimirComandas, bool papelEstrecho, IReloj reloj)
     {
         Direccion = direccion;
         Puerto = puerto;
@@ -94,6 +97,7 @@ public sealed class ImpresoraLocal : RaizAgregadoEmpresa<Guid>
         AbrirCajon = abrirCajon;
         ImprimirAlCobrar = imprimirAlCobrar;
         ImprimirComandas = imprimirComandas;
+        PapelEstrecho = papelEstrecho;
         ActualizadaEn = reloj.AhoraUtc;
     }
 

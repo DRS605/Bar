@@ -18,6 +18,7 @@ public class GeneradorOrdenesEscPosTests
 
         Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         Encoding.GetEncoding(858).GetString(bytes).Should().Contain("Bar Sol").And.Contain("caña, jamón").And.Contain("€");
+        Encoding.GetEncoding(858).GetString(bytes).Split('\n').Should().Contain(new string('-', 48));
         bytes.TakeLast(4).Should().Equal(0x1D, 0x56, 0x42, 0x00);
     }
 }

@@ -21,7 +21,7 @@ extensión (`.pdf` → `application/pdf`, `.ics` → `text/calendar`).
 ## Ticket para impresora térmica (ESC/POS)
 
 `GeneradorTicketEscPos` compone el ticket de una factura en **ESC/POS**, el lenguaje de las impresoras
-térmicas de barra (papel de 80 mm ≈ 48 columnas): cabecera del local, líneas, base/IVA, **total**
+térmicas de barra (papel de **80 mm**, 48 columnas, o de **58 mm**, 32): cabecera del local, líneas, base/IVA, **total**
 destacado, pie y corte de papel. El texto usa la página de códigos **858** (Europa occidental, con «€»)
 y así se lo indica a la impresora (`ESC t 19`).
 
@@ -59,6 +59,15 @@ apagada, sin papel o con la tapa abierta avisa y **no lo deja en cola**, para qu
 Solo ve lo que Windows informe; algunos controladores USB no dan esos estados.
 Solo funciona con el programa ejecutándose en Windows: ni en Docker ni en Linux.
 Los controladores de tipo 4 (XPS) pueden rechazar los trabajos RAW; si la prueba no sale, instala el de la marca o el genérico.
+
+### Ancho del papel
+
+Se elige en Ajustes (`PapelEstrecho`) y vale para el ticket, la cuenta, la comanda y la prueba. Los textos largos siguen en la
+línea siguiente, sin cortarse. En 58 mm el papel avanza un poco más al final, porque muchas de esas impresoras no cortan.
+Al imprimir **desde el navegador** el ticket sigue siendo de 80 mm.
+
+`TextoEscPos` quita los caracteres de control de todo lo que se imprime: la nota de un pedido la escribe un cliente desde la
+carta QR y no debe poder dar órdenes a la impresora (por ejemplo, abrir el cajón).
 
 ### Cajón del dinero
 
