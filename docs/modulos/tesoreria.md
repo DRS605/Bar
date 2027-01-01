@@ -14,7 +14,7 @@ del **saldo** de cada documento.
 
 | Método | Ruta | Auth | Descripción |
 |---|---|---|---|
-| `POST` | `/cobros` | permiso `cobro.registrar` | Registra un cobro de una factura. |
+| `POST` | `/cobros` | permiso `cobro.registrar` u `hosteleria.gestionar` | Registra un cobro de una factura. |
 | `POST` | `/pagos` | permiso `pago.registrar` | Registra un pago de un gasto. |
 | `GET` | `/facturas/{id}/saldo` | permiso `factura.leer` | Total, liquidado, pendiente y estado. |
 | `GET` | `/gastos/{id}/saldo` | permiso `gasto.leer` | Total, liquidado, pendiente y estado. |

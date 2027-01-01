@@ -268,9 +268,70 @@
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; letter-spacing:.2px; }
 
     /* ---------- TPV / Tickets ---------- */
-    .tpv { display:grid; grid-template-columns: 1fr 380px; gap: 20px; align-items:start; }
-    @media (max-width: 980px){ .tpv { grid-template-columns: 1fr; } }
-    .tpv-cart { position: sticky; top: 20px; }
+    /* Caja: productos a la izquierda y cuenta a la derecha, todo a la vista sin mover la página. */
+    .content:has(.caja) { max-width:none; padding:14px; }
+    .caja { display:grid; grid-template-columns:minmax(0,1fr) clamp(300px,32vw,400px); gap:14px; height:calc(100dvh - 92px); min-height:560px; }
+    .caja > .panel { margin:0; display:flex; flex-direction:column; min-height:0; min-width:0; overflow:hidden; }
+    .caja-barra { display:flex; gap:8px; padding:10px 12px; align-items:center; flex:none; }
+    .caja-barra input { flex:1; min-width:0; margin:0; }
+    .caja-barra .btn { white-space:nowrap; width:auto; }
+    .caja-cats { display:flex; gap:8px; padding:0 12px 10px; overflow-x:auto; flex:none; border-bottom:1px solid var(--line); scrollbar-width:thin; }
+    .caja-cats button { flex:0 0 84px; border:2px solid transparent; border-radius:12px; padding:0 0 5px; background:none; cursor:pointer; font:inherit; font-size:12px; font-weight:650; color:var(--ink); overflow:hidden; }
+    .caja-cats .img { height:52px; font-size:28px; border-radius:10px; }
+    .caja-cats span { display:block; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 3px; }
+    .caja-cats .on { border-color:var(--accent); background:var(--accent-soft); color:var(--accent); }
+    .caja-grid { flex:1; min-height:0; overflow-y:auto; padding:12px; display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:10px; align-content:start; }
+    .prod { position:relative; border:1px solid var(--line); border-radius:12px; padding:0; background:var(--surface); cursor:pointer; font:inherit; color:var(--ink); text-align:center; overflow:hidden; touch-action:manipulation; }
+    .prod:active { transform:scale(.96); border-color:var(--accent); background:var(--accent-soft); }
+    .prod .img, .caja-cats .img { display:flex; align-items:center; justify-content:center; background:var(--accent-soft); overflow:hidden; }
+    .prod .img { height:74px; font-size:40px; }
+    .img img { width:100%; height:100%; object-fit:cover; display:block; }
+    .prod b { display:block; font-size:13px; line-height:1.2; padding:6px 6px 0; overflow-wrap:anywhere; }
+    .prod small { display:block; padding:2px 6px 7px; font-weight:750; color:var(--accent); font-size:13px; }
+    .prod .n { position:absolute; top:5px; right:5px; min-width:25px; height:25px; line-height:25px; border-radius:99px; background:var(--copper2); color:#fff; font-size:13px; font-weight:800; padding:0 6px; }
+    .prod.agotado .img { filter:grayscale(1); opacity:.45; }
+    .caja-lineas { flex:1; min-height:96px; overflow-y:auto; padding:4px 14px; }
+    .caja-pie { flex:none; border-top:1px solid var(--line); padding:10px 14px 12px; display:grid; gap:8px; }
+    .caja-total { display:flex; justify-content:space-between; align-items:baseline; font-size:13px; color:var(--muted); }
+    .caja-total b { font-size:30px; line-height:1; color:var(--ink); font-variant-numeric:tabular-nums; }
+    .caja-ultima { display:flex; gap:12px; align-items:center; background:var(--accent-soft); border-radius:10px; padding:7px 10px; font-size:12px; color:var(--muted); }
+    .caja-ultima b { display:block; font-size:15px; color:var(--ink); }
+    .caja-ultima .dev b { color:var(--copper2); font-size:19px; }
+    .caja-ultima button { margin-left:auto; }
+    .teclado { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+    .teclado button, .caja-pagar button { border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:10px; font:inherit; font-size:18px; font-weight:700; min-height:42px; cursor:pointer; touch-action:manipulation; }
+    .teclado button:active { background:var(--accent-soft); border-color:var(--accent); }
+    .teclado .billete { background:var(--accent-soft); color:var(--accent); font-size:15px; }
+    .teclado-ver { display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:22px; font-size:12.5px; color:var(--muted); }
+    .teclado-ver b { font-size:19px; color:var(--ink); }
+    .caja-pagar { display:grid; grid-template-columns:1.5fr 1fr 1fr; gap:6px; }
+    .caja-pagar button { min-height:52px; font-size:15px; background:var(--accent); border-color:var(--accent); color:#fff; }
+    .caja-pagar button.sec { background:var(--surface); color:var(--accent); }
+    .caja-pagar button:disabled { opacity:.45; cursor:default; }
+    .caja-acc { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; } .caja-acc .btn { width:auto; padding:9px 2px; font-size:12px; white-space:nowrap; }
+    .toast { pointer-events:none; }
+    .caja-ir { display:none; }
+    @media (max-width: 760px){
+      .caja { display:block; height:auto; min-height:0; padding-bottom:74px; }
+      .caja > .panel { overflow:visible; } .caja > .panel + .panel { margin-top:14px; scroll-margin-top:76px; }
+      .caja-grid, .caja-lineas { overflow:visible; } .caja-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; padding:10px; }
+      .caja-barra { flex-wrap:wrap; } .caja-barra input { flex:1 1 100%; }
+      .caja-mesa .teclado, .caja-mesa .teclado-ver { display:none; }
+      body:has(.caja) .toast { bottom:84px; }
+      .caja-ir { display:flex; justify-content:space-between; position:fixed; left:12px; right:12px; bottom:calc(12px + env(safe-area-inset-bottom,0px)); z-index:20; border:0; border-radius:14px; padding:15px 18px; background:var(--accent); color:#fff; font:inherit; font-size:16px; font-weight:750; box-shadow:0 8px 24px rgba(0,0,0,.28); cursor:pointer; }
+    }
+    /* El personaje que sale al cobrar. No tapa los toques: se puede seguir trabajando. */
+    .chof { position:fixed; inset:0; z-index:300; pointer-events:none; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; animation:chofva 2.8s both; }
+    .chof svg { height:min(56vh,430px); width:auto; display:block; transform-origin:50% 100%; animation:chofsube .6s cubic-bezier(.2,1.5,.4,1) both; }
+    .chof .gota { animation:chofgota .9s .28s ease-out both; }
+    .chof .globo { position:relative; margin-bottom:16px; background:#fff; color:#17251e; border:4px solid #17251e; border-radius:28px; padding:12px 26px; text-align:center; font-weight:900; font-size:clamp(30px,6vw,46px); line-height:1.1; box-shadow:0 12px 34px rgba(0,0,0,.25); animation:chofglobo .4s .32s cubic-bezier(.2,1.7,.4,1) both; }
+    .chof .globo::after { content:""; position:absolute; left:50%; bottom:-15px; width:22px; height:22px; margin-left:-11px; background:#fff; border:solid #17251e; border-width:0 4px 4px 0; transform:rotate(45deg); }
+    .chof .globo small { display:block; font-size:19px; font-weight:750; margin-top:4px; color:#8a4c1b; }
+    @keyframes chofsube { from{ transform:translateY(105%) } 60%{ transform:translateY(0) scale(1.06,.92) } to{ transform:none } }
+    @keyframes chofglobo { from{ transform:scale(0); opacity:0 } to{ transform:none; opacity:1 } }
+    @keyframes chofgota { from{ transform:translateY(70px); opacity:0 } 45%{ opacity:1 } to{ transform:none; opacity:1 } }
+    @keyframes chofva { 0%,86%{ opacity:1 } 100%{ opacity:0 } }
+    @media (prefers-reduced-motion: reduce) { .chof * { animation:none !important; } }
     .scanbar { display:flex; gap:10px; margin-bottom:14px; }
     .scanbar input { flex:1; }
     #tpvVideoWrap { display:none; margin-bottom:14px; border-radius:14px; overflow:hidden; background:#04121e; position:relative; }
@@ -278,13 +339,6 @@
     .scanline { position:absolute; left:7%; right:7%; height:2px; background:var(--brand1); box-shadow:0 0 12px var(--brand1); animation:scan 1.7s ease-in-out infinite; }
     @keyframes scan { 0%,100%{ top:18% } 50%{ top:82% } }
     .scanhint { position:absolute; left:0; right:0; bottom:0; padding:8px 12px; font-size:12px; color:#fff; background:linear-gradient(transparent, rgba(0,0,0,.55)); }
-    .tpv-res { display:grid; grid-template-columns:repeat(auto-fill,minmax(148px,1fr)); gap:10px; }
-    .tpv-card { border:1px solid var(--line); border-radius:12px; padding:12px; cursor:pointer; background:var(--surface); transition:border-color .15s, transform .1s, box-shadow .15s; }
-    .tpv-card:hover { border-color:var(--accent); transform:translateY(-1px); box-shadow: var(--shadow); }
-    .tpv-card .n { font-weight:650; font-size:13.5px; color:var(--ink); }
-    .tpv-card .c { font-size:11.5px; color:var(--muted); }
-    .tpv-card .p { margin-top:6px; font-weight:750; color:var(--accent); }
-    .tpv-card:active { transform:scale(.97); border-color:var(--accent); }
     .hos-step { display:inline-flex; align-items:center; gap:0; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
     .hos-step button { width:34px; height:34px; border:0; background:var(--surface); color:var(--ink); font-size:19px; line-height:1; cursor:pointer; transition:background .1s; }
     .hos-step button:hover { background:var(--accent-soft); }
@@ -1145,64 +1199,115 @@
         a.hecho=true; concPintar(); toast("Movimiento registrado","ok");
       }catch(e){ toast(e.message,"err"); } }
     /* ---------- TPV / Tickets ---------- */
-    let tpvProductos=[], tpvCart=[], tpvStream=null, tpvTimer=null, tpvDetector=null, tpvUltimo=0, tpvMetodo="Efectivo", tpvUltimoTicket=null;
+    let tpvProductos=[], tpvCart=[], tpvStream=null, tpvTimer=null, tpvDetector=null, tpvUltimo=0, tpvUltimoTicket=null;
+    // ---- Piezas comunes de la caja (TPV y mesas) ----
+    // Dibujo de cada producto mientras no tenga foto: se elige por el nombre y, si no, por la categoría.
+    const DIBUJOS=[[/caf[eé]|cortado|carajillo|capuch|descafe|americano|expres|manchado|bomb[oó]n/,"☕"],[/infusi|manzanilla|poleo|\bt[eé]\b/,"🍵"],[/colacao|cola cao|chocolate|batido/,"🍫"],[/leche|horchata/,"🥛"],
+      [/cava|champ|brindis/,"🥂"],[/vino|rioja|ribera|verdejo|copa/,"🍷"],[/ca[ñn]a\b|^doble|tercio|cervez|quinto|jarra|\bclara\b|sin alcohol|tubo/,"🍺"],[/\b(gin|ron)\b|whisk|vodka|cubata|licor|chupito|orujo|combinad/,"🥃"],[/c[oó]ctel|mojito|verm/,"🍸"],
+      [/agua/,"💧"],[/zumo|naranja|mosto/,"🧃"],[/cola|fanta|t[oó]nica|refresco|aquarius|nestea|limonada|sprite/,"🥤"],
+      [/churro|boller|croissant|cruas|napolit|magdalena/,"🥐"],[/tostada|pan\b|pulga|molete/,"🍞"],[/bocad|montad|s[aá]ndwich|mixto/,"🥪"],[/hamburg/,"🍔"],[/pizza/,"🍕"],[/perrit/,"🌭"],
+      [/patata|brava|alioli/,"🍟"],[/tortilla|huevo|revuelto/,"🍳"],[/croqueta|frit|alita|pollo/,"🍗"],[/ensalad/,"🥗"],[/jam[oó]n|embutid|chorizo|lomo|carne|secreto|solomillo|chulet/,"🥩"],[/queso/,"🧀"],[/gamba|langost|marisc/,"🦐"],[/calamar|pulpo|chipir/,"🦑"],[/pescad|merluz|at[uú]n|boquer|bacal|sardin/,"🐟"],
+      [/arroz|paella|cazuela|guiso|callos|potaje|lentej/,"🥘"],[/sopa|caldo|gazpacho|salmorejo/,"🍲"],[/pasta|macarr|espagu/,"🍝"],[/aceitun/,"🍢"],[/helado/,"🍨"],[/tarta|postre|flan|natilla|dulce/,"🍰"],[/fruta/,"🍎"],[/men[uú]|plato/,"🍽️"],[/tapa|raci/,"🍢"],[/tabaco/,"🚬"]];
+    const dibujoDe=t=>(DIBUJOS.find(([re])=>re.test((t||"").toLowerCase()))||[])[1];
+    let cajaFichas={}, teclado="";
+    async function cajaCargarFotos(){ cajaFichas={}; if(!esPro()) return; try{ for(const f of await api("/carta/fichas")) cajaFichas[f.productoId]=f; }catch{} }
+    const cajaImg=p=>cajaFichas[p.id]?.tieneFoto?`<img src="/carta/${empresa.id}/producto/${p.id}/foto?t=${cartaFotoV}" alt="" loading="lazy"/>`:(dibujoDe(p.nombre)||dibujoDe(p.categoria)||"🍽️");
+    function cajaProd(p,fn,n){ const ag=cajaFichas[p.id]?.agotado;
+      return `<button class="prod${ag?" agotado":""}" onclick="${fn}('${p.id}')"><div class="img">${cajaImg(p)}</div>${n?`<span class="n">${numCant(n)}</span>`:""}<b>${esc(p.nombre)}</b><small>${ag?"Agotado":eur(p.precioUnitario)}</small></button>`; }
+    const cajaListaCats=ps=>[...new Set(ps.map(p=>p.categoria).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es"));
+    function cajaCats(ps,activa,fn){
+      const cats=cajaListaCats(ps); if(!cats.length) return "";
+      const bt=(v,t,img)=>`<button class="${activa===v?"on":""}" onclick="${fn}(${v===""?-1:v==="__sin__"?-2:cats.indexOf(v)})"><div class="img">${img}</div><span>${esc(t)}</span></button>`;
+      const foto=c=>{ const p=ps.find(x=>x.categoria===c&&cajaFichas[x.id]?.tieneFoto); return p?cajaImg(p):(dibujoDe(c)||cajaImg(ps.find(x=>x.categoria===c))); };
+      return bt("","Todo","🛎️")+cats.map(c=>bt(c,c,foto(c))).join("")+(ps.some(p=>!p.categoria)?bt("__sin__","Otros","🍽️"):""); }
+    const cajaCatDe=(ps,i)=>i===-1?"":i===-2?"__sin__":cajaListaCats(ps)[i];
+    function cajaFiltrar(ps,cat,q){ q=(q||"").trim().toLowerCase();
+      return ps.filter(p=>q?(p.nombre+" "+(p.referencia||"")).toLowerCase().includes(q):!cat||(cat==="__sin__"?!p.categoria:p.categoria===cat)); }
+    // Teclado: un número antes de tocar un producto es la cantidad; antes de «Efectivo», lo que entrega el cliente.
+    const tecladoNum=()=>Number(teclado.replace(",","."))||0;
+    function tecladoHtml(billetes){ const k=t=>`<button onclick="tecla('${t}')">${t}</button>`, b=n=>billetes?`<button class="billete" onclick="teclaBillete(${n})">${n} €</button>`:"";
+      const filas=[["7","8","9",5],["4","5","6",10],["1","2","3",20],["C","0",",",50]];
+      return `<div class="teclado-ver" id="tecladoVer"></div><div class="teclado"${billetes?"":' style="grid-template-columns:repeat(3,1fr)"'}>${filas.map(f=>f.slice(0,3).map(k).join("")+b(f[3])).join("")}</div>`; }
+    function tecla(t){ if(t==="C") teclado=""; else if(t===","){ if(!teclado.includes(",")) teclado=(teclado||"0")+","; } else if(teclado.replace(",","").length<6 && !/,\d\d\d$/.test(teclado)) teclado=(teclado==="0"?"":teclado)+t; tecladoPintar(); }
+    function teclaBillete(n){ teclado=String(n); tecladoPintar(); }
+    function tecladoPintar(){ const el=document.getElementById("tecladoVer"); if(!el) return; const n=tecladoNum(), total=vista==="tpv"?tpvTotal():0;
+      el.innerHTML=!teclado?`<span>${vista==="tpv"?"Marca la cantidad, o lo que te entregan":"Marca la cantidad y toca el producto"}</span>`
+        :`<b>${teclado}</b><span>${total>0&&n>=total?`Cambio <b style="color:var(--copper2)">${eur(n-total)}</b>`:`× el producto que toques`}</span>`; }
+    // Cantidad marcada (1 si no hay nada); null si no es una cantidad razonable.
+    function tecladoCantidad(){ if(!teclado) return 1; const n=tecladoNum(); teclado=""; tecladoPintar(); if(n>0&&n<=999) return n; toast("Cantidad no válida","err"); return null; }
+    function cajaIr(n,total){ const el=document.getElementById("cajaIr"); if(el) el.innerHTML=n?`<span>${numCant(n)} artículo${n===1?"":"s"}</span><span>${eur(total)} · Ver cuenta</span>`:`<span>Toca un producto</span><span>Ver cuenta</span>`; }
+    const cajaIrHtml=`<button class="caja-ir" id="cajaIr" onclick="document.getElementById('cajaCuenta').scrollIntoView({behavior:'smooth'})"></button>`;
+    // Lector de códigos USB: escribe como un teclado. Si el foco está en otro sitio, lo llevamos al buscador.
+    document.addEventListener("keydown",e=>{ if(e.key.length!==1||e.key===" "||e.ctrlKey||e.altKey||e.metaKey) return;
+      if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||"")||document.getElementById("modalBg").style.display==="flex") return;
+      document.querySelector(".caja-barra input")?.focus(); });
+
+    // ---- Al cobrar: sale el personaje y dice «¡Hace chof!» ----
+    const CHOF_SVG=`<svg viewBox="0 0 300 400" aria-hidden="true"><g stroke="#17251e" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M60 400c0-62 28-88 66-96h48c38 8 66 34 66 96z" fill="#1f7a5a"/>
+      <path d="M130 268v40c6 16 34 16 40 0v-40z" fill="#f6cfae"/><path d="M126 303l24 24 24-24" fill="none"/>
+      <path d="M103 128c-16-4-20 12-15 27 4 12 12 17 20 14zM197 128c16-4 20 12 15 27-4 12-12 17-20 14z" fill="#f6cfae"/>
+      <path d="M104 96c-2 62 4 116 20 154 8 20 16 32 26 32s18-12 26-32c16-38 22-92 20-154-20-26-72-26-92 0z" fill="#fbdcc0"/>
+      <path d="M100 142c-14-26-16-58 0-78-4-12 4-18 12-16 4-16 18-20 28-12 10-14 30-12 36 2 14-4 26 6 24 20 16 18 16 56 0 84-2-18-6-30-14-40-10 6-22 6-30-2-8 10-22 12-32 4-12 8-22 20-24 38z" fill="#e2581e"/>
+      <path d="M118 62c8-8 18-10 26-8M160 52c12 0 20 6 24 14" fill="none" stroke="#ffa468" stroke-width="6"/>
+      <path d="M112 128c8-7 18-7 26-2M162 126c8-5 18-5 26 2" fill="none" stroke="#b8420f" stroke-width="7"/>
+      <circle cx="126" cy="156" r="22" fill="#fff"/><circle cx="174" cy="156" r="22" fill="#fff"/><path d="M148 154h4M104 152l-6-4M196 152l6-4" fill="none"/>
+      <path d="M150 164c-3 14-9 22-7 28 2 5 9 5 13 3" fill="none" stroke-width="4"/>
+      <path d="M126 212c14 7 34 7 48 0-2 24-12 36-24 36s-22-12-24-36z" fill="#7c1f1f"/><path d="M131 215c12 4 26 4 38 0l-2 9c-10 3-24 3-34 0z" fill="#fff" stroke="none"/><path d="M137 240c8-8 18-8 26 0-7 9-19 9-26 0z" fill="#ef7d74" stroke="none"/></g>
+      <g fill="#17251e"><circle cx="130" cy="158" r="7"/><circle cx="170" cy="158" r="7"/></g><g fill="#fff"><circle cx="132" cy="155" r="2.5"/><circle cx="172" cy="155" r="2.5"/></g>
+      <g fill="#d98a5c"><circle cx="116" cy="190" r="2.4"/><circle cx="124" cy="195" r="2.4"/><circle cx="121" cy="186" r="2.4"/><circle cx="184" cy="190" r="2.4"/><circle cx="176" cy="195" r="2.4"/><circle cx="179" cy="186" r="2.4"/></g>
+      <g class="gota" fill="#4db6e8" stroke="#17251e" stroke-width="4" stroke-linejoin="round"><path d="M10 400c6-34 22-30 26-56 12 18 16 20 20 6 12 20 18 22 26 18 4 14 10 24 14 32zM290 400c-6-34-22-30-26-56-12 18-16 20-20 6-12 20-18 22-26 18-4 14-10 24-14 32z"/><path d="M44 318c-9-12-5-20 2-28 7 8 10 18-2 28zM258 312c9-12 5-20-2-28-7 8-10 18 2 28zM18 296c-6-8-4-14 1-20 5 6 7 13-1 20zM284 290c6-8 4-14-1-20-5 6-7 13 1 20z"/></g></svg>`;
+    let chofT; function chof(cambio=0){ document.querySelector(".chof")?.remove(); document.getElementById("toast")?.classList.remove("show"); clearTimeout(chofT);
+      const el=document.createElement("div"); el.className="chof"; el.setAttribute("role","status");
+      el.innerHTML=`<div class="globo">¡Hace chof!${cambio>0?`<small>Cambio: ${eur(cambio)}</small>`:""}</div>${CHOF_SVG}`;
+      document.body.appendChild(el); chofT=setTimeout(()=>el.remove(),2800); }
+
+    let tpvCat="", tpvCobrando=false;
     async function vTpv() {
       view('<div class="muted">Cargando artículos…</div>');
-      tpvProductos = await api("/productos");
-      tpvCart=[];
-      const soporta = ('BarcodeDetector' in window);
-      const scanBtn = soporta
-        ? `<button class="btn small" onclick="tpvEscanear()" id="tpvScanBtn">📷 Escanear con cámara</button>`
-        : `<button class="btn small secondary" onclick="tpvSinCamara()">📷 Escáner de cámara</button>`;
-      const izq=`<div class="panel"><div class="panel-head"><h2>Punto de venta</h2><div style="display:flex;gap:8px">${scanBtn}${esGestion()?`<button class="btn small ghost" onclick="modalCierreCaja()">🧾 Cierre de caja</button>`:""}</div></div>
-        <div style="padding:16px 18px">
-          <div id="tpvUltimo"></div>
+      [tpvProductos]=await Promise.all([api("/productos"),cajaCargarFotos()]);
+      tpvCart=[]; tpvCat=""; teclado="";
+      const scanBtn = ('BarcodeDetector' in window)?`<button class="btn small secondary" onclick="tpvEscanear()" id="tpvScanBtn" title="Escanear con la cámara">📷</button>`:"";
+      view(`<div class="caja">
+        <div class="panel"><div class="caja-barra"><input id="tpvBuscar" placeholder="Buscar o pasar el lector…" aria-label="Buscar producto" oninput="tpvPintarResultados()" onkeydown="tpvBuscarKey(event)"/>${scanBtn}${esGestion()?`<button class="btn small ghost" onclick="modalCierreCaja()">🧾 Cierre de caja</button>`:""}</div>
           <div id="tpvVideoWrap"><video id="tpvVideo" playsinline muted></video><div class="scanline"></div><div class="scanhint">Apunta al código de barras del artículo · <a href="#" onclick="tpvParar();return false" style="color:#7fe3f7">detener</a></div></div>
-          <div class="scanbar"><input id="tpvBuscar" placeholder="Escanea (lector USB) o busca por código / nombre…" oninput="tpvPintarResultados()" onkeydown="tpvBuscarKey(event)" autofocus/></div>
-          <div class="tpv-res" id="tpvResultados"></div>
-        </div></div>`;
-      const der=`<div class="panel tpv-cart"><div class="panel-head"><h2>Ticket</h2><span class="pill part">Serie T</span></div>
-        <div style="padding:14px 18px"><div id="tpvCart"></div></div></div>`;
-      view(`<div class="tpv">${izq}${der}</div>`);
+          <div class="caja-cats" id="tpvCats"></div><div class="caja-grid" id="tpvResultados"></div></div>
+        <div class="panel" id="cajaCuenta"><div class="caja-lineas" id="tpvCart"></div>
+          <div class="caja-pie"><div class="caja-total"><span id="tpvDesglose"></span><b id="tpvTotalVer"></b></div><div id="tpvUltimo"></div>${tecladoHtml(true)}
+            <div class="caja-pagar" id="tpvPagar"><button onclick="tpvCobrar('Efectivo')">💶 Efectivo</button><button class="sec" onclick="tpvCobrar('Tarjeta')">💳 Tarjeta</button><button class="sec" onclick="tpvCobrar('Bizum')">📱 Bizum</button></div></div></div>
+        ${cajaIrHtml}</div>`);
       tpvPintarResultados(); tpvPintarCarrito(); tpvPintarUltimo();
     }
-    function tpvPintarUltimo(){ const el=document.getElementById("tpvUltimo"); if(!el)return;
-      if(!tpvUltimoTicket){ el.innerHTML=""; return; }
-      el.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--accent-soft);border-radius:12px;padding:10px 14px;margin-bottom:14px"><span>Último ticket: <strong class="mono">${tpvUltimoTicket.numero}</strong> · ${eur(tpvUltimoTicket.total)} <span class="muted">(${tpvUltimoTicket.metodo})</span></span><button class="btn small ghost" onclick="imprimirTicket('${tpvUltimoTicket.id}')">🖨️ Imprimir ticket</button></div>`; }
+    function tpvPintarUltimo(){ const el=document.getElementById("tpvUltimo"); if(!el)return; const u=tpvUltimoTicket;
+      el.innerHTML=!u?"":`<div class="caja-ultima"><div>Última venta<b>${eur(u.total)}</b></div>${u.entregado?`<div>Entregado<b>${eur(u.entregado)}</b></div><div class="dev">Devolución<b>${eur(u.entregado-u.total)}</b></div>`:`<div>Pago<b>${u.metodo}</b></div>`}<button class="btn small ghost" style="width:auto" title="Imprimir ticket ${esc(u.numero)}" aria-label="Imprimir el último ticket" onclick="imprimirTicket('${u.id}')">🖨️</button></div>`; }
     function tpvSinCamara(){ toast("Tu navegador no permite escáner de cámara aquí. Usa un lector USB o el buscador.","err"); }
     function tpvBuscarKey(e){ if(e.key!=="Enter")return; const q=e.target.value.trim(); if(!q)return;
-      const p=tpvProductos.find(x=>x.referencia&&x.referencia.toLowerCase()===q.toLowerCase());
+      const ps=cajaFiltrar(tpvProductos,"",q), p=tpvProductos.find(x=>x.referencia&&x.referencia.toLowerCase()===q.toLowerCase())||(ps.length===1?ps[0]:null);
       if(p){ tpvAdd(p.id); e.target.value=""; tpvPintarResultados(); } }
-    function tpvPintarResultados(){ const q=(document.getElementById("tpvBuscar")?.value||"").toLowerCase().trim();
-      const lista=tpvProductos.filter(p=>!q||(p.nombre+" "+(p.referencia||"")).toLowerCase().includes(q)).slice(0,12);
-      const html=lista.map(p=>`<div class="tpv-card" onclick="tpvAdd('${p.id}')"><div class="n">${p.nombre}</div><div class="c mono">${p.referencia||"—"}</div><div class="p">${eur(p.precioUnitario)}</div></div>`).join("");
-      const el=document.getElementById("tpvResultados"); if(el) el.innerHTML=html||`<div class="muted" style="padding:10px">Sin artículos. Créalos en Artículos con su código.</div>`; }
-    function tpvAdd(id){ const p=tpvProductos.find(x=>x.id===id); if(!p)return;
-      const ex=tpvCart.find(l=>l.productoId===id); if(ex) ex.cantidad++; else tpvCart.push({productoId:id,descripcion:p.nombre,referencia:p.referencia,precioUnitario:p.precioUnitario,codigoIva:p.codigoIva,porcentajeIva:p.porcentajeIva,cantidad:1});
-      tpvPintarCarrito(); }
-    function tpvPaso(i,d){ tpvCart[i].cantidad=Math.round((tpvCart[i].cantidad+d)*1000)/1000; if(tpvCart[i].cantidad<=0) tpvCart.splice(i,1); tpvPintarCarrito(); }
-    function tpvSetCant(i,v){ const n=Number(String(v).replace(",",".")); tpvCart[i].cantidad=isNaN(n)||n<0?0:n; if(tpvCart[i].cantidad===0) tpvCart.splice(i,1); tpvPintarCarrito(); }
+    function tpvFiltrarCat(i){ tpvCat=cajaCatDe(tpvProductos,i); document.getElementById("tpvBuscar").value=""; tpvPintarResultados(); }
+    function tpvPintarResultados(){ const el=document.getElementById("tpvResultados"); if(!el)return;
+      document.getElementById("tpvCats").innerHTML=cajaCats(tpvProductos,tpvCat,"tpvFiltrarCat");
+      const lista=cajaFiltrar(tpvProductos,tpvCat,document.getElementById("tpvBuscar").value);
+      el.innerHTML=lista.map(p=>cajaProd(p,"tpvAdd",tpvCart.find(l=>l.productoId===p.id)?.cantidad)).join("")||`<div class="muted" style="grid-column:1/-1;padding:10px">${tpvProductos.length?"Ningún producto coincide.":"Todavía no hay productos. Créalos en «Artículos»."}</div>`; }
+    function tpvAdd(id){ const p=tpvProductos.find(x=>x.id===id); if(!p)return; const n=tecladoCantidad(); if(n===null) return;
+      const ex=tpvCart.find(l=>l.productoId===id); if(ex) ex.cantidad=Math.round((ex.cantidad+n)*1000)/1000; else tpvCart.push({productoId:id,descripcion:p.nombre,referencia:p.referencia,precioUnitario:p.precioUnitario,codigoIva:p.codigoIva,porcentajeIva:p.porcentajeIva,cantidad:n});
+      tpvCambio(); }
+    function tpvCambio(){ tpvPintarCarrito(); const g=document.getElementById("tpvResultados"), y=g?g.scrollTop:0; tpvPintarResultados(); if(g) g.scrollTop=y; }
+    function tpvPaso(i,d){ tpvCart[i].cantidad=Math.round((tpvCart[i].cantidad+d)*1000)/1000; if(tpvCart[i].cantidad<=0) tpvCart.splice(i,1); tpvCambio(); }
+    function tpvSetCant(i,v){ const n=Number(String(v).replace(",",".")); tpvCart[i].cantidad=isNaN(n)||n<0?0:n; if(tpvCart[i].cantidad===0) tpvCart.splice(i,1); tpvCambio(); }
     const numCant=n=>Number.isInteger(n)?n:n.toLocaleString("es-ES",{maximumFractionDigits:3});
+    const r2=x=>Math.round(x*100)/100;
+    const tpvTotal=()=>r2(tpvCart.reduce((t,l)=>t+r2(l.cantidad*l.precioUnitario),0));
     function tpvPintarCarrito(){ const el=document.getElementById("tpvCart"); if(!el)return;
-      if(!tpvCart.length){ el.innerHTML=`<div class="empty" style="padding:28px 6px"><div class="big">${ICON.tpv}</div><h3>Ticket vacío</h3><p>Escanea o toca un artículo para añadirlo.</p></div>`; return; }
       // Los precios llevan IVA incluido (PVP): el importe de línea es lo que paga el cliente; la base se desglosa.
-      const r2=x=>Math.round(x*100)/100;
-      let base=0,iva=0,total=0;
-      const filas=tpvCart.map((l,i)=>{ const b=r2(l.cantidad*l.precioUnitario); const bImp=r2(b/(1+l.porcentajeIva/100)); base+=bImp; iva+=r2(b-bImp); total+=b;
-        return `<div class="cart-line"><div class="cl-n">${l.descripcion}<br><small>${eur(l.precioUnitario)} · IVA ${l.porcentajeIva}% incl.</small></div><div class="step"><button onclick="tpvPaso(${i},-1)">−</button><input type="text" inputmode="decimal" value="${numCant(l.cantidad)}" onchange="tpvSetCant(${i},this.value)" style="width:58px;text-align:center;padding:4px" title="Cantidad (admite decimales, p. ej. 1,25 kg)"/><button onclick="tpvPaso(${i},1)">+</button></div><div class="num" style="width:74px;text-align:right"><strong>${eur(b)}</strong></div></div>`; }).join("");
-      base=r2(base); iva=r2(iva); total=r2(total);
-      const metodos=["Efectivo","Tarjeta","Bizum"].map(m=>`<option value="${m}"${m===tpvMetodo?" selected":""}>${m}</option>`).join("");
-      const cambio=tpvMetodo==="Efectivo"?`<div class="grid2" style="margin-top:10px"><div><label>Entregado (€)</label><input id="tpvEnt" type="number" step="0.01" placeholder="0,00" oninput="tpvCambio(${total})"/></div><div><label>Cambio a devolver</label><div id="tpvCambioOut" style="font-weight:750;font-size:18px;padding:8px 0">—</div></div></div>`:"";
-      el.innerHTML=filas+`<div style="margin-top:12px">
-        <div class="cart-tot"><span>Base</span><span>${eur(base)}</span></div>
-        <div class="cart-tot"><span>IVA</span><span>${eur(iva)}</span></div>
-        <div class="cart-tot big"><span>Total</span><span>${eur(total)}</span></div>
-        <label style="margin-top:12px">Método de pago</label><select id="tpvMetodo" onchange="tpvMetodo=this.value;tpvPintarCarrito()">${metodos}</select>
-        ${cambio}
-        <button class="btn" style="margin-top:14px" onclick="tpvCobrar()">Cobrar y emitir ticket · ${eur(total)}</button></div>`; }
-    function tpvCambio(total){ const e=Number(document.getElementById("tpvEnt").value||0); const out=document.getElementById("tpvCambioOut"); if(!out)return;
-      if(e<=0){ out.textContent="—"; out.style.color=""; return; }
-      const c=e-total; out.textContent=c>=0?eur(c):"Falta "+eur(-c); out.style.color=c>=0?"var(--pos)":"var(--neg)"; }
+      const base=r2(tpvCart.reduce((t,l)=>t+r2(r2(l.cantidad*l.precioUnitario)/(1+l.porcentajeIva/100)),0)), total=tpvTotal();
+      el.innerHTML=tpvCart.map((l,i)=>`<div class="cart-line"><div class="cl-n">${esc(l.descripcion)}<br><small>${eur(l.precioUnitario)}</small></div><div class="step"><button onclick="tpvPaso(${i},-1)" aria-label="Quitar uno">−</button><input type="text" inputmode="decimal" value="${numCant(l.cantidad)}" onchange="tpvSetCant(${i},this.value)" style="width:52px;text-align:center;padding:4px" aria-label="Cantidad" title="Admite decimales, p. ej. 1,25 kg"/><button onclick="tpvPaso(${i},1)" aria-label="Añadir uno">+</button></div><div class="num" style="width:70px;text-align:right"><strong>${eur(r2(l.cantidad*l.precioUnitario))}</strong></div></div>`).join("")
+        ||`<p class="muted" style="text-align:center;padding:22px 0">Toca un producto para empezar.</p>`;
+      el.scrollTop=el.scrollHeight;
+      document.getElementById("tpvTotalVer").textContent=eur(total);
+      document.getElementById("tpvDesglose").innerHTML=tpvCart.length?`Base ${eur(base)}<br>IVA ${eur(r2(total-base))}`:"Total";
+      document.querySelectorAll("#tpvPagar button").forEach(b=>b.disabled=!tpvCart.length||tpvCobrando);
+      cajaIr(tpvCart.reduce((t,l)=>t+l.cantidad,0),total); tecladoPintar(); }
     let cajaArqueo=null;
     async function modalCierreCaja(){
       const hoy=hoyLocal();
@@ -1264,15 +1369,18 @@
       out.innerHTML = d===0 ? '<span style="color:var(--pos);font-weight:700">Caja cuadrada ✓</span>'
         : `Descuadre: <strong style="color:${d<0?'var(--neg)':'var(--copper)'}">${d>0?"+":""}${eur(d)}</strong>`;
     }
-    async function tpvCobrar(){ if(!tpvCart.length){ toast("Añade artículos al ticket.","err"); return; }
+    async function tpvCobrar(metodo){ if(!tpvCart.length||tpvCobrando) return;
+      const entregado=metodo==="Efectivo"?tecladoNum():0;
+      if(entregado>0 && entregado<tpvTotal()){ toast(`Te entregan ${eur(entregado)} y son ${eur(tpvTotal())}. Corrige el importe o pulsa C.`,"err"); return; }
       const lineas=tpvCart.map(l=>({descripcion:l.descripcion,cantidad:l.cantidad,precioUnitario:l.precioUnitario,codigoIva:l.codigoIva}));
+      tpvCobrando=true; tpvPintarCarrito();   // dos toques seguidos no emiten dos tickets
       try{ const t=await api("/tickets",{method:"POST",body:JSON.stringify({lineas})});
         // El ticket se cobra en el acto: registramos el cobro por el total con su método de pago.
-        try{ await api("/cobros",{method:"POST",body:JSON.stringify({facturaId:t.id,importe:t.total,metodo:tpvMetodo})}); }catch(e){ toast("Ticket emitido, pero el cobro no se registró: "+e.message,"err"); }
-        tpvUltimoTicket={id:t.id,numero:t.numeroCompleto,total:t.total,metodo:tpvMetodo};
-        tpvCart=[]; tpvPintarCarrito(); tpvPintarUltimo();
-        toast(`Ticket ${t.numeroCompleto} cobrado (${tpvMetodo}) · ${eur(t.total)}`,"ok"); }
-      catch(e){ toast(e.message,"err"); } }
+        let registrado=true; try{ await api("/cobros",{method:"POST",body:JSON.stringify({facturaId:t.id,importe:t.total,metodo})}); }catch(e){ registrado=false; toast("Ticket emitido, pero el cobro no se registró: "+e.message,"err"); }
+        tpvUltimoTicket={id:t.id,numero:t.numeroCompleto,total:t.total,metodo,entregado:entregado>=t.total?entregado:0};
+        tpvCart=[]; teclado=""; if(registrado) chof(entregado-t.total); }
+      catch(e){ toast(e.message,"err"); }
+      finally{ tpvCobrando=false; if(document.getElementById("tpvCart")){ tpvCambio(); tpvPintarUltimo(); } } }
     async function abrirXml(id){ try{
         const r=await fetch(`/facturas/${id}/verifactu.xml`,{headers:{Authorization:"Bearer "+token}});
         if(!r.ok) throw new Error("No se pudo generar el XML");
@@ -1380,7 +1488,7 @@
       document.querySelectorAll("#prodBody tr").forEach(tr=>{ tr.style.display=tr.dataset.b.includes(q)?"":"none"; }); }
 
     /* ===== Hostelería: mesas y comandas (barra / salón) ===== */
-    let hosProductos=[];
+    let hosProductos=[], hosMesaNombres={};
     let hosOpciones={};                  // productoId -> grupos de opciones (formatos/extras)
     let hosComanda=null;                 // comanda autoritativa (según el servidor)
     let hosCola=Promise.resolve();       // cola de sincronización: una operación a la vez (evita choques)
@@ -1388,7 +1496,7 @@
     async function vHosteleria(){
       view('<div class="muted">Cargando…</div>');
       const [mesas,prods]=await Promise.all([api("/mesas"),api("/productos").catch(()=>[])]);
-      hosProductos=prods;
+      hosProductos=prods; hosMesaNombres=Object.fromEntries(mesas.map(m=>[m.id,m.nombre]));
       const nueva=`<div style="display:flex;gap:8px"><a class="btn small ghost" href="/cocina.html" target="_blank" title="Abrir la pantalla de cocina">👨‍🍳 Cocina</a>${esGestion()?`<button class="btn small ghost" onclick="modalCierreCaja()">🧾 Cierre de caja</button><button class="btn small" onclick="hosNuevaMesa()">+ Nueva mesa</button>`:""}</div>`;
       if(!mesas.length){ view(panel("",vacio("hosteleria","Sin mesas todavía",esGestion()?"Crea las mesas y la barra de tu local para empezar a tomar comandas.":"Pide al encargado que cree las mesas del local.",esGestion()?`<button class="btn small" onclick="hosNuevaMesa()">+ Nueva mesa</button>`:""))); return; }
       const card=m=>{
@@ -1479,7 +1587,7 @@
           await api("/mesas"+(e?"/"+m.id:""),{method:e?"PUT":"POST",body:b}); toast(e?"Mesa actualizada":"Mesa creada","ok"); hosRefrescar(); }); }
     async function hosEditarMesa(id){ try{ const mesas=await api("/mesas"); const m=mesas.find(x=>x.id===id); if(m) hosNuevaMesa(m);}catch(e){toast(e.message,"err");} }
     async function hosProds(){
-      if(!hosProductos.length){ try{ hosProductos=await api("/productos"); }catch{} }
+      await Promise.all([hosProductos.length?null:api("/productos").then(p=>{ hosProductos=p; }).catch(()=>{}),cajaCargarFotos()]);
       try{ const ops=await api("/carta/opciones"); hosOpciones={}; for(const o of (ops||[])) hosOpciones[o.productoId]=o.grupos; }catch{}
     }
     async function hosAbrir(mesaId){ try{ await hosProds(); const c=await api("/comandas",{method:"POST",body:JSON.stringify({mesaId})}); hosRenderComanda(c);}catch(e){toast(e.message,"err");} }
@@ -1492,43 +1600,26 @@
         const acc=`<div style="display:flex;gap:8px"><button class="btn small ghost" onclick="vHosteleria()">← Volver</button></div>`;
         view(panel("Comanda",'<p class="muted">No hay artículos en el catálogo. Crea productos en «Artículos» para poder tomar comandas.</p>',acc)); return;
       }
-      const izq=`<div class="panel" style="margin:0"><div style="padding:14px 16px">
-        <div class="scanbar"><input id="hosBuscar" placeholder="Buscar producto… (o escáner)" oninput="hosPintarGrid()" onkeydown="hosBuscarKey(event)" autofocus/></div>
-        <div id="hosCats" class="hos-cats"></div>
-        <div class="tpv-res" id="hosGrid" style="margin-top:12px"></div></div></div>`;
-      const der=`<div class="panel tpv-cart" style="margin:0"><div class="panel-head"><h2>Comanda</h2>${c.usuarioNombre?`<span class="pill part" title="Camarero">👤 ${esc(c.usuarioNombre)}</span>`:`<span class="pill part">Mesa</span>`}</div>
-        <div style="padding:14px 18px"><div id="hosCart"></div><div id="hosTotal"></div>
-        <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
-          <button class="btn small ghost" onclick="vHosteleria()">← Volver</button>
-          ${esPro()?`<button class="btn small secondary" onclick="hosEnviarCocina('${c.id}')">🍳 Cocina</button>`:""}
-          <button class="btn small secondary" onclick="hosCuenta('${c.id}')">🧾 Cuenta</button>
-          <button class="btn small secondary" onclick="hosMesaMenu('${c.id}')">Mesa ▾</button>
-          <button class="btn small secondary" id="hosRepartirBtn" onclick="hosRepartir('${c.id}')">Repartir</button>
-          <button class="btn small" id="hosCobrarBtn" onclick="hosCobrar('${c.id}')">Cobrar</button>
-        </div></div></div>`;
-      view(`<div class="tpv">${izq}${der}</div>`);
-      hosPintarCats(); hosPintarGrid(); hosPintarCart();
+      teclado="";
+      view(`<div class="caja caja-mesa">
+        <div class="panel"><div class="caja-barra"><button class="btn small ghost" onclick="vHosteleria()">← Volver</button><input id="hosBuscar" placeholder="Buscar o pasar el lector…" aria-label="Buscar producto" oninput="hosPintarGrid()" onkeydown="hosBuscarKey(event)"/></div>
+          <div id="hosCats" class="caja-cats"></div><div class="caja-grid" id="hosGrid"></div></div>
+        <div class="panel" id="cajaCuenta"><div class="panel-head" style="padding:10px 14px"><h2>${esc(hosMesaNombres[c.mesaId]||"Comanda")}</h2>${c.usuarioNombre?`<span class="pill part" title="Camarero">👤 ${esc(c.usuarioNombre)}</span>`:""}</div>
+          <div class="caja-lineas" id="hosCart"></div>
+          <div class="caja-pie"><div id="hosTotal"></div>${tecladoHtml(false)}
+            <div class="caja-acc">${esPro()?`<button class="btn small secondary" onclick="hosEnviarCocina('${c.id}')">🍳 Cocina</button>`:""}<button class="btn small secondary" onclick="hosCuenta('${c.id}')">🧾 Cuenta</button><button class="btn small secondary" onclick="hosMesaMenu('${c.id}')">Mesa ▾</button><button class="btn small secondary" id="hosRepartirBtn" onclick="hosRepartir('${c.id}')">Repartir</button></div>
+            <div class="caja-pagar" style="grid-template-columns:1fr"><button id="hosCobrarBtn" onclick="hosCobrar('${c.id}')">Cobrar</button></div></div></div>
+        ${cajaIrHtml}</div>`);
+      tecladoPintar();
+      hosPintarCats(); hosPintarCart();
     }
-    function hosCategorias(){ return [...new Set(hosProductos.map(p=>p.categoria).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"es")); }
-    function hosPintarCats(){
-      const cont=document.getElementById("hosCats"); if(!cont)return;
-      const cats=hosCategorias();
-      if(!cats.length){ cont.innerHTML=""; return; }  // sin categorías, no mostramos filtros
-      const sinCat=hosProductos.some(p=>!p.categoria);
-      const chip=(v,t)=>`<button class="hos-cat${hosCatActiva===v?" on":""}" onclick="hosFiltrarCat('${v.replace(/'/g,"\\'")}')">${t}</button>`;
-      cont.innerHTML=chip("","Todo")+cats.map(c=>chip(c,c)).join("")+(sinCat?chip("__sin__","Otros"):"");
-    }
-    function hosFiltrarCat(c){ hosCatActiva=c; hosPintarCats(); hosPintarGrid(); }
+    function hosPintarCats(){ const el=document.getElementById("hosCats"); if(el) el.innerHTML=cajaCats(hosProductos,hosCatActiva,"hosFiltrarCat"); }
+    function hosFiltrarCat(i){ hosCatActiva=cajaCatDe(hosProductos,i); document.getElementById("hosBuscar").value=""; hosPintarCats(); hosPintarGrid(); }
     function hosPintarGrid(){
-      const cont=document.getElementById("hosGrid"); if(!cont)return;
-      const q=(document.getElementById("hosBuscar")?.value||"").trim().toLowerCase();
-      const lista=hosProductos.filter(p=>{
-        if(hosCatActiva==="__sin__" && p.categoria) return false;
-        if(hosCatActiva && hosCatActiva!=="__sin__" && p.categoria!==hosCatActiva) return false;
-        return !q||p.nombre.toLowerCase().includes(q)||(p.referencia||"").toLowerCase().includes(q);
-      });
-      cont.innerHTML=lista.length?lista.map(p=>`<div class="tpv-card" onclick="hosTap('${p.id}')"><div class="n">${p.nombre}</div><div class="p">${eur(p.precioUnitario)}</div></div>`).join("")
-        :'<p class="muted" style="grid-column:1/-1">Ningún producto coincide.</p>';
+      const cont=document.getElementById("hosGrid"); if(!cont)return; const y=cont.scrollTop;
+      const pedidas=id=>hosComanda.lineas.reduce((t,l)=>t+(l.productoId===id?Number(l.cantidad):0),0);
+      cont.innerHTML=cajaFiltrar(hosProductos,hosCatActiva,document.getElementById("hosBuscar").value).map(p=>cajaProd(p,"hosTap",pedidas(p.id))).join("")||'<p class="muted" style="grid-column:1/-1">Ningún producto coincide.</p>';
+      cont.scrollTop=y;
     }
     function hosBuscarKey(e){ if(e.key==="Enter"){ e.preventDefault();
       const q=e.target.value.trim().toLowerCase(); if(!q)return;
@@ -1557,7 +1648,8 @@
         </div>
         <div style="width:72px;text-align:right;font-weight:650">${eur(l.total)}</div>
       </div>`;}).join(""):'<p class="muted" style="padding:10px 0">Toca un producto para empezar a pedir.</p>';
-      tot.innerHTML=`<div style="margin-top:14px;text-align:right"><div class="muted" style="font-size:12px">Base ${eur(hosComanda.baseImponible)} · IVA ${eur(hosComanda.cuotaIva)}</div><div style="font-size:24px;font-weight:750">${eur(hosComanda.total)}</div></div>`;
+      tot.innerHTML=`<div class="caja-total"><span>Base ${eur(hosComanda.baseImponible)}<br>IVA ${eur(hosComanda.cuotaIva)}</span><b>${eur(hosComanda.total)}</b></div>`;
+      cajaIr(ls.reduce((t,l)=>t+Number(l.cantidad),0),hosComanda.total); hosPintarGrid();
       const cb=document.getElementById("hosCobrarBtn"); if(cb) cb.disabled=!ls.length;
     }
     // Encola una operación de sincronización; la respuesta del servidor es la verdad y repinta.
@@ -1566,17 +1658,18 @@
     async function hosRefrescarComanda(){ try{ hosComanda=await api("/comandas/"+hosComanda.id); hosPintarCart(); }catch{} }
     function hosTap(prodId){
       const p=hosProductos.find(x=>x.id===prodId); if(!p||!hosComanda)return;
+      const n=tecladoCantidad(); if(n===null) return;
       const grupos=hosOpciones[prodId];
-      if(grupos && grupos.length){ hosElegirOpciones(p, grupos); return; }
+      if(grupos && grupos.length){ hosElegirOpciones(p, grupos, n); return; }
       const l=hosComanda.lineas.find(x=>x.productoId===prodId && Number(x.precioUnitario)===Number(p.precioUnitario));
-      if(l){ l.cantidad=Number(l.cantidad)+1; l.total=Number((l.cantidad*p.precioUnitario).toFixed(2)); }
-      else { hosComanda.lineas.push({id:"tmp-"+prodId+"-"+hosComanda.lineas.length,productoId:prodId,descripcion:p.nombre,cantidad:1,precioUnitario:p.precioUnitario,total:p.precioUnitario}); }
+      if(l){ l.cantidad=Number(l.cantidad)+n; l.total=Number((l.cantidad*p.precioUnitario).toFixed(2)); }
+      else { hosComanda.lineas.push({id:"tmp-"+prodId+"-"+hosComanda.lineas.length,productoId:prodId,descripcion:p.nombre,cantidad:n,precioUnitario:p.precioUnitario,total:r2(n*p.precioUnitario)}); }
       hosPintarCart();
       const id=hosComanda.id;
-      hosEncolar(()=>api("/comandas/"+id+"/lineas",{method:"POST",body:JSON.stringify({productoId:prodId,cantidad:1})}));
+      hosEncolar(()=>api("/comandas/"+id+"/lineas",{method:"POST",body:JSON.stringify({productoId:prodId,cantidad:n})}));
     }
     // Selector de opciones (formatos/extras) al añadir un producto que las tiene.
-    function hosElegirOpciones(p, grupos){
+    function hosElegirOpciones(p, grupos, n=1){
       const delta=d=>d?` <span class="muted">(${d>0?"+":""}${eur(d)})</span>`:"";
       const cuerpo=grupos.map((g,gi)=>{
         const multi=g.seleccion==="Multiple";
@@ -1585,14 +1678,14 @@
             <span>${esc(o.nombre)}${delta(o.precioDelta)}</span></label>`).join("");
         return `<div style="margin-bottom:12px"><div style="font-weight:700;font-size:13px">${esc(g.nombre)}${g.obligatorio?' <span style="color:var(--copper)">*</span>':""}</div>${ops}</div>`;
       }).join("");
-      abrir(p.nombre, cuerpo+`<p class="muted" style="font-size:11.5px;margin-top:4px">Elige las opciones y añade a la comanda.</p>`, async()=>{ await hosConfirmarOpciones(p.id); });
+      abrir((n!==1?numCant(n)+" × ":"")+p.nombre, cuerpo+`<p class="muted" style="font-size:11.5px;margin-top:4px">Elige las opciones y añade a la comanda.</p>`, async()=>{ await hosConfirmarOpciones(p.id,n); });
       const ok=document.getElementById("modalOk"); if(ok) ok.textContent="Añadir";
     }
-    async function hosConfirmarOpciones(prodId){
+    async function hosConfirmarOpciones(prodId,n=1){
       const sel=Array.from(document.querySelectorAll('#modalBody input:checked')).map(i=>i.value);
       cerrarModal();
       const id=hosComanda.id;
-      await hosEncolar(()=>api("/comandas/"+id+"/lineas",{method:"POST",body:JSON.stringify({productoId:prodId,cantidad:1,opcionIds:sel})}));
+      await hosEncolar(()=>api("/comandas/"+id+"/lineas",{method:"POST",body:JSON.stringify({productoId:prodId,cantidad:n,opcionIds:sel})}));
     }
     function hosMas(lineaId){
       const l=hosComanda?.lineas.find(x=>x.id===lineaId); if(!l||String(lineaId).startsWith("tmp-"))return;
@@ -1704,7 +1797,7 @@
           const c=await api("/comandas/"+id+"/cobrar",{method:"POST",body:JSON.stringify(body)});
           const cambio=metodo==="Efectivo" && cobroCent>=cobroTotalCent() ? (cobroCent-cobroTotalCent())/100 : 0;
           const extra=(desc>0?(" · dto "+desc+"%"):"")+(propina>0?(" · propina "+eur(propina/100)):"");
-          toast((cambio>0?("Cobrado · cambio "+eur(cambio)):("Cobrado · ticket "+(c.numeroTicket||"")))+extra,"ok");
+          chof(cambio); toast((cambio>0?("Cobrado · cambio "+eur(cambio)):("Cobrado · ticket "+(c.numeroTicket||"")))+extra,"ok");
           recordarImprimir(imprimir); if(imprimir && c.facturaId) await imprimirTicket(c.facturaId);
           vHosteleria(); });
       const ok=document.getElementById("modalOk"); if(ok) ok.textContent="Cobrar";
@@ -1798,7 +1891,7 @@
           const items=Object.entries(repartoSel).filter(([,q])=>q>0).map(([lineaId,cantidad])=>({lineaId,cantidad}));
           if(!items.length){ throw new Error("Selecciona al menos un artículo para cobrar."); }
           const imprimir=document.getElementById("rep_print").checked;
-          const r=await api("/comandas/"+id+"/cobrar-parcial",{method:"POST",body:JSON.stringify({items,metodo:repartoMetodo})});
+          const r=await api("/comandas/"+id+"/cobrar-parcial",{method:"POST",body:JSON.stringify({items,metodo:repartoMetodo})}); chof();
           recordarImprimir(imprimir); if(imprimir && r.facturaId) await imprimirTicket(r.facturaId);
           if(r.cerrada){ toast("Cuenta saldada · ticket "+(r.numeroTicket||""),"ok"); vHosteleria(); }
           else { hosComanda=r.comanda; toast("Ticket "+(r.numeroTicket||"")+" · quedan "+eur(r.comanda.totalPendienteCobro),"ok"); hosRepartir(id); }
@@ -2027,7 +2120,7 @@
       const metodos=["Efectivo","Transferencia","Tarjeta","Bizum","Domiciliación"].map(m=>`<option>${m}</option>`).join("");
       abrir(`Registrar cobro · ${numero}`,`<div class="grid2"><div><label>Importe (€)</label><input id="cb_imp" type="number" value="${pendiente}"/></div><div><label>Fecha</label><input id="cb_fecha" type="date" value="${hoy}"/></div></div>
         <label>Método de cobro</label><select id="cb_met">${metodos}</select>`,
-        async()=>{ await api("/cobros",{method:"POST",body:JSON.stringify({facturaId:id,importe:Number(val("cb_imp")),fecha:val("cb_fecha"),metodo:val("cb_met")})}); vCobros(); }); }
+        async()=>{ await api("/cobros",{method:"POST",body:JSON.stringify({facturaId:id,importe:Number(val("cb_imp")),fecha:val("cb_fecha"),metodo:val("cb_met")})}); chof(); vCobros(); }); }
     let trimSel=Math.floor(new Date().getMonth()/3)+1;
     async function vInformes() {
       view('<div class="muted">Cargando…</div>');

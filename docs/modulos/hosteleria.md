@@ -244,3 +244,17 @@ dibujo** del plano en SVG para imprimirlo.
   de mesa** (libera la de origen y ocupa la destino; rechazo si la destino está ocupada), **juntar
   mesas** (funde las cuentas acumulando repetidos y libera la mesa de origen), no cobrar vacía, anular y
   exigencia de empresa activa.
+
+## Pantalla de caja (TPV y mesas)
+
+El TPV de barra y la comanda de mesa comparten la misma pantalla: categorías con imagen arriba, productos en botones
+grandes, y a la derecha la cuenta, el total y el teclado. En el ordenador cabe todo sin desplazarse (desde 1024×768);
+en el móvil hay un botón fijo «Ver cuenta».
+
+- **Imagen del producto:** su foto (*Carta con QR → producto*, plan Pro). Sin foto, un dibujo elegido por el nombre.
+- **Teclado:** un número y luego un producto es la cantidad (`3` → Caña = 3 cañas). En el TPV, un número y luego
+  *Efectivo* es lo que entrega el cliente: avisa si falta y calcula la devolución, que queda en «Última venta».
+- **Cobro en el TPV:** un toque en Efectivo, Tarjeta o Bizum emite el ticket y registra el cobro. El camarero puede
+  hacerlo (`/tickets` y `/cobros` aceptan `hosteleria.gestionar`). Un doble toque no emite dos tickets.
+- **Al cobrar** (TPV, mesa, cuenta repartida o factura) sale el personaje pelirrojo que dice «¡Hace chof!» con el
+  cambio. Dura menos de tres segundos y no bloquea los toques (`chof()` en `index.html`).

@@ -63,7 +63,10 @@ public sealed class DispositivosEndpointsTests : IClassFixture<FabricaApiPruebas
         var cobrada = (await cobro.Content.ReadFromJsonAsync<ComandaResp>())!;
         cobrada.Total.Should().Be(3m);
         (await movil.GetAsync(Ruta($"/facturas/{cobrada.FacturaId}/pdf"))).StatusCode.Should().Be(HttpStatusCode.OK);
-        (await movil.PostAsJsonAsync("/tickets", new { Lineas = new[] { new { ProductoId = cana.Id, Cantidad = 1 } } })).IsSuccessStatusCode.Should().BeTrue();
+        var ticket = await movil.PostAsJsonAsync("/tickets", new { Lineas = new[] { new { Descripcion = "Caña", Cantidad = 2, PrecioUnitario = 1.5m, CodigoIva = "IVA10" } } });
+        ticket.IsSuccessStatusCode.Should().BeTrue();
+        var emitido = (await ticket.Content.ReadFromJsonAsync<IdResp>())!;
+        (await movil.PostAsJsonAsync("/cobros", new { FacturaId = emitido.Id, Importe = 3m, Metodo = "Efectivo" })).IsSuccessStatusCode.Should().BeTrue();
 
         // El coste de compra no llega al móvil, pero el dueño sí lo ve.
         (await movil.GetFromJsonAsync<List<ProductoResp>>("/productos"))!.Should().OnlyContain(p => p.PrecioCompra == 0m);

@@ -18,7 +18,7 @@ public static class EndpointsTesoreria
 
         rutas.MapPost("/cobros", CobrarAsync)
             .WithTags("Tesorería").WithSummary("Registra un cobro contra una factura.")
-            .RequierePermiso(Permisos.CobroRegistrar);
+            .RequierePermiso(Permisos.CobroRegistrar, Permisos.HosteleriaGestionar);
 
         rutas.MapPost("/pagos", PagarAsync)
             .WithTags("Tesorería").WithSummary("Registra un pago contra un gasto.")
