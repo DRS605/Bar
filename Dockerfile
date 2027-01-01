@@ -3,7 +3,7 @@ FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 
 # Restauro primero (aprovecha la caché de capas).
-COPY *.sln Directory.Build.props nuget.config ./
+COPY *.sln .editorconfig Directory.Build.props nuget.config ./
 COPY src/ src/
 RUN dotnet restore src/AlxorCore.Api/AlxorCore.Api.csproj
 

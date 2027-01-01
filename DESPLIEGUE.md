@@ -15,31 +15,27 @@ clientes podáis usarlo desde el móvil. Pensado para un servidor barato (VPS).
 En tu proveedor de dominios, crea un registro **A** con el nombre que quieras
 (`carta`) apuntando a la **IP pública** del servidor. Espera unos minutos a que propague.
 
-## 3. Instala Docker en el servidor
+## 3. Instala con un comando
+Entra en el servidor como `root` y pega:
 ```bash
-curl -fsSL https://get.docker.com | sh
+curl -fsSLO https://raw.githubusercontent.com/DRS605/bar/main/scripts/instalar-servidor.sh
+bash instalar-servidor.sh
 ```
+Pregunta el dominio y el correo SMTP (se puede dejar vacío). Instala Docker, genera las contraseñas, arranca
+con HTTPS, programa la copia diaria y comprueba que responde. La configuración queda en `/opt/bar-query/.env`.
 
-## 4. Descarga el proyecto y configura
+Sin SMTP la app funciona, pero nadie puede recuperar su contraseña ni llegan invitaciones, facturas o avisos
+de reservas. Se usa el puerto 587 (muchos proveedores bloquean el 25 y el 465).
+
+## 4. Cambiar la configuración
 ```bash
-git clone https://github.com/DRS605/bar.git
-cd bar
-cp .env.ejemplo .env
-nano .env         # DOMINIO, contraseña de base de datos, clave JWT y correo SMTP
+cd /opt/bar-query && nano .env
+docker compose -f docker-compose.prod.yml --env-file .env up -d
 ```
-Para generar una clave JWT aleatoria: `openssl rand -base64 48`.
+No cambies `POSTGRES_PASSWORD` después de instalar: la base de datos conserva la primera.
 
-Rellena también el **correo SMTP** (`SMTP_HOST`, `SMTP_USUARIO`, `SMTP_CLAVE`, `SMTP_REMITENTE`). Sin él la
-app funciona, pero nadie puede recuperar su contraseña ni llegan invitaciones, facturas o avisos de reservas.
-
-## 5. Arranca
-```bash
-docker compose -f docker-compose.prod.yml --env-file .env up -d --build
-```
-La primera vez tarda un poco (compila la app y saca el certificado HTTPS). Cuando termine,
-abre **`https://TU-DOMINIO`** en el navegador.
-
-Comprobar que está vivo: `https://TU-DOMINIO/salud` debe responder `{"estado":"ok"}`.
+## 5. Comprobar
+`https://TU-DOMINIO/salud` debe responder `{"estado":"ok"}`.
 
 ## 6. Primer uso
 1. Entra en `https://TU-DOMINIO`, **crea tu cuenta** y tu **empresa** (el bar).
@@ -60,18 +56,22 @@ en cada dispositivo en Ajustes → «Este dispositivo»; si no, usad la pantalla
 ### Antes de dar acceso a un cliente
 Completa los campos entre [corchetes] de `src/AlxorCore.Api/wwwroot/privacidad.html` y `terminos.html`.
 
-## 7. Copias de seguridad (recomendado)
-Copia diaria de la base de datos (añádelo al `crontab -e`):
+## 7. Copias de seguridad
+El instalador programa una copia diaria a las 4:00 (hora del servidor) en `/var/backups/bar-query` (últimos 14 días). Están en el
+mismo servidor: descárgalas de vez en cuando o activa las copias del proveedor.
+
+Restaurar una copia (**sustituye los datos actuales**):
 ```bash
-0 4 * * * docker exec $(docker ps -qf name=postgres) pg_dump -U postgres alxor | gzip > ~/bar-backup-$(date +\%F).sql.gz
+cd /opt/bar-query; C="docker compose -f docker-compose.prod.yml --env-file .env"
+bar-query-copia          # antes, guarda el estado actual (sobrescribe la copia de hoy)
+$C stop api
+$C exec -T postgres dropdb -U postgres alxor && $C exec -T postgres createdb -U postgres alxor
+zcat /var/backups/bar-query/AAAA-MM-DD.sql.gz | $C exec -T postgres psql -qU postgres alxor
+$C start api
 ```
 
 ## 8. Actualizar a una versión nueva
-```bash
-cd bar && git pull
-docker compose -f docker-compose.prod.yml --env-file .env up -d --build
-```
-Las migraciones de base de datos se aplican solas al arrancar (`AplicarMigraciones=true`).
+Repite `bash instalar-servidor.sh`: conserva datos y configuración. Las migraciones se aplican solas.
 
 ## Notas
 - Solo **Caddy** (puertos 80/443) está expuesto; la API y PostgreSQL quedan en la red interna.
