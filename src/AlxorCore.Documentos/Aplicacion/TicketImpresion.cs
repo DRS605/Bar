@@ -22,8 +22,21 @@ public interface IGeneradorOrdenesImpresora
     byte[] Prueba(string local);
 }
 
-/// <summary>Impresora a la que van los trabajos del local activo.</summary>
-public sealed record DestinoImpresora(string Direccion, int Puerto, bool AbrirCajon, bool ImprimirAlCobrar, bool ImprimirComandas);
+/// <summary>Impresora a la que van los trabajos del local activo: por red (dirección) o instalada en Windows (nombre).</summary>
+public sealed record DestinoImpresora(string? Direccion, int Puerto, string? NombreWindows, bool AbrirCajon, bool ImprimirAlCobrar, bool ImprimirComandas);
+
+/// <summary>Impresoras instaladas en el ordenador donde corre el programa (las USB, entre otras). Solo en Windows.</summary>
+public interface IImpresorasInstaladas
+{
+    /// <summary>¿Corre el programa en un Windows?</summary>
+    bool Disponible { get; }
+
+    /// <summary>Nombres de las impresoras instaladas, sin las virtuales (PDF, fax…).</summary>
+    IReadOnlyList<string> Listar();
+
+    /// <summary>Manda los bytes a la impresora sin que el controlador los toque.</summary>
+    Task<Resultado> EnviarAsync(string nombre, byte[] datos, CancellationToken ct = default);
+}
 
 /// <summary>Puerto de envío a la impresora de tickets del local activo.</summary>
 public interface IImpresoraTickets

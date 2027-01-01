@@ -1786,14 +1786,25 @@
       if(!i.configurable) return panel("Impresora y cajón",i.direccion
         ?`<p class="muted" style="margin:0;line-height:1.5">La impresora la ha configurado quien instaló el programa (${esc(i.direccion)}).</p>`
         :`<p class="muted" style="margin:0;line-height:1.5">Usas el programa por internet, así que los tickets se imprimen desde el navegador del ordenador que tenga la impresora instalada. El cajón se abre con la impresora si lo activas en sus propiedades de Windows.</p>`);
-      const op=(id,si,t)=>`<label style="display:flex;align-items:center;gap:9px;margin:10px 0 0;font-weight:500;cursor:pointer"><input id="${id}" type="checkbox" style="width:auto" ${si?"checked":""}/> ${t}</label>`, hay=!!i.direccion;
-      return panel("Impresora y cajón",`<p class="muted" style="margin:0 0 14px;line-height:1.5">Para impresoras de tickets conectadas con <strong>cable de red</strong> o wifi. La dirección suele salir en la hoja que imprime al encenderla con el botón de papel pulsado. Si la tuya va por USB, deja esto vacío: se imprime desde el navegador.</p>
-        <div class="grid2"><div><label for="im_dir">Dirección de la impresora</label><input id="im_dir" value="${esc(i.direccion||"")}" placeholder="192.168.1.50" autocomplete="off"/></div><div><label for="im_puerto">Puerto (casi siempre 9100)</label><input id="im_puerto" type="number" value="${i.puerto}"/></div></div>
-        ${op("im_cajon",hay?i.abrirCajon:true,"Abrir el cajón al cobrar en efectivo")}${op("im_ticket",i.imprimirAlCobrar,"En la barra, sacar siempre el ticket al cobrar")}${esPro()?op("im_comandas",i.imprimirComandas,"Sacar la comanda en papel al enviar a cocina"):""}
+      const op=(id,si,t)=>`<label style="display:flex;align-items:center;gap:9px;margin:10px 0 0;font-weight:500;cursor:pointer"><input id="${id}" type="checkbox" style="width:auto" ${si?"checked":""}/> ${t}</label>`;
+      const usb=i.nombreWindows, hay=!!(i.direccion||usb), lista=impresorasInstaladas.nombres, nombres=usb&&!lista.includes(usb)?[usb,...lista]:lista, tipo=usb?"usb":i.direccion?"red":"";
+      const o=(v,t,sel)=>`<option value="${esc(v)}" ${v===sel?"selected":""}>${esc(t)}</option>`, caja=(t,html)=>`<div data-im="${t}" ${t===tipo?"":"hidden"} style="margin-top:12px">${html}</div>`;
+      const nota=t=>`<p class="muted" style="margin:8px 0 0;font-size:12.5px;line-height:1.5">${t}</p>`;
+      return panel("Impresora y cajón",`<label for="im_tipo">Cómo está conectada</label><select id="im_tipo" onchange="impresoraTipo()">${o("","Sin impresora directa (imprime el navegador)",tipo)}${o("usb","Por USB a este ordenador",tipo)}${o("red","Con cable de red o wifi",tipo)}</select>
+        ${caja("usb",!impresorasInstaladas.disponible?nota("Para usarla por USB, el programa tiene que estar instalado en un ordenador con Windows, con la impresora enchufada a él."):`<label for="im_win">Impresora</label><select id="im_win">${nombres.length?o("","Elige tu impresora",usb||"")+nombres.map(n=>o(n,n,usb)).join(""):o("","No hay ninguna instalada","")}</select>${nota("Salen las instaladas en el ordenador donde corre el programa. Si no está la tuya, instálala en Windows y vuelve a abrir Ajustes.")}`)}
+        ${caja("red",`<div class="grid2"><div><label for="im_dir">Dirección de la impresora</label><input id="im_dir" value="${esc(i.direccion||"")}" placeholder="192.168.1.50" autocomplete="off"/></div><div><label for="im_puerto">Puerto (casi siempre 9100)</label><input id="im_puerto" type="number" value="${i.puerto}"/></div></div>${nota("La dirección suele salir en la hoja que imprime al encenderla con el botón de papel pulsado.")}`)}
+        <div id="im_op" ${tipo?"":"hidden"}>${op("im_cajon",hay?i.abrirCajon:true,"Abrir el cajón al cobrar en efectivo")}${op("im_ticket",i.imprimirAlCobrar,"En la barra, sacar siempre el ticket al cobrar")}${esPro()?op("im_comandas",i.imprimirComandas,"Sacar la comanda en papel al enviar a cocina"):""}</div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="btn small" onclick="guardarImpresora()">Guardar</button>${hay?`<button class="btn small secondary" onclick="probarImpresora()">Imprimir una prueba</button><button class="btn small secondary" onclick="abrirCajon()">Abrir el cajón</button>`:""}</div>`); }
-    async function guardarImpresora(){ const si=id=>!!document.getElementById(id)?.checked, direccion=val("im_dir").trim();
-      try{ await api("/impresora",{method:"PUT",body:JSON.stringify({direccion:direccion||null,puerto:Number(val("im_puerto"))||9100,abrirCajon:si("im_cajon"),imprimirAlCobrar:si("im_ticket"),imprimirComandas:si("im_comandas")})});
-        await vAjustes(); toast(direccion?"Impresora guardada. Imprime una prueba para comprobarla.":"Impresora quitada","ok"); }
+    let impresorasInstaladas={disponible:false,nombres:[]};
+    async function cargarInstaladas(){ impresorasInstaladas={disponible:false,nombres:[]};
+      if(impresora?.configurable&&puede("empresa.ajustes")) try{ impresorasInstaladas=await api("/impresora/instaladas"); }catch{} }
+    function impresoraTipo(){ const t=val("im_tipo"); document.querySelectorAll("[data-im]").forEach(d=>d.hidden=d.dataset.im!==t); document.getElementById("im_op").hidden=!t; }
+    async function guardarImpresora(){ const si=id=>!!document.getElementById(id)?.checked, tipo=val("im_tipo");
+      const direccion=tipo==="red"?val("im_dir").trim():"", nombreWindows=tipo==="usb"?document.getElementById("im_win")?.value||"":"";
+      if(tipo==="usb"&&!nombreWindows){ toast("Elige la impresora de la lista.","err"); return; }
+      if(tipo==="red"&&!direccion){ toast("Escribe la dirección de la impresora.","err"); return; }
+      try{ await api("/impresora",{method:"PUT",body:JSON.stringify({direccion:direccion||null,nombreWindows:nombreWindows||null,puerto:Number(val("im_puerto"))||9100,abrirCajon:si("im_cajon"),imprimirAlCobrar:si("im_ticket"),imprimirComandas:si("im_comandas")})});
+        await vAjustes(); toast(tipo?"Impresora guardada. Imprime una prueba para comprobarla.":"Se imprimirá desde el navegador","ok"); }
       catch(e){ toast(e.message,"err"); } }
     async function probarImpresora(){ try{ await api("/impresora/prueba",{method:"POST"}); toast("Prueba enviada. Mira si sale el papel.","ok"); }catch(e){ toast(e.message,"err"); } }
     function panelDispositivoHtml(){ if(!esPro()) return "";
@@ -2383,7 +2394,7 @@
       try{ panelMoviles=await panelMovilesHtml(); }catch{}
       let panelAudit="";
       try{ panelAudit=await panelAuditoriaHtml(); }catch(e){ panelAudit=""; }
-      await cargarImpresora();
+      await cargarImpresora(); await cargarInstaladas();
       view(panelPlanHtml()+panelImpresoraHtml()+panelDispositivoHtml()+panelMoviles+panelSeries+panelCobroHtml()+panelUsuarios+panelDemoHtml()+panelDatosHtml()+panelAudit);
     }
     // ---- Plan del local (Essential vs Pro) ----

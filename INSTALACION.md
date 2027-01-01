@@ -106,19 +106,20 @@ Mailgun o el correo de tu propio dominio.
 
 ## Impresora de tickets (opcional)
 
-Con Bar Query instalado **en el propio bar** y una impresora de tickets **en red** (cable o wifi), ve a
-**Ajustes → «Impresora y cajón»**:
+Con Bar Query instalado **en el propio bar**, ve a **Ajustes → «Impresora y cajón»** y elige cómo está conectada:
 
-1. Escribe su **dirección**, por ejemplo `192.168.1.50`. Suele salir en la hoja que imprime al encenderla con el botón
-   de papel pulsado. Reserva esa dirección en el router para que no cambie.
-2. Deja el puerto **9100** y elige si quieres abrir el cajón al cobrar en efectivo, sacar siempre el ticket en la
-   barra y sacar las comandas en papel.
-3. Guarda y pulsa **«Imprimir una prueba»** y **«Abrir el cajón»**. El cajón tiene que estar enchufado a la impresora.
+- **Por USB:** instala la impresora en el Windows donde corre el programa, con su controlador o con el genérico
+  «Generic / Text Only», y elígela en la lista. No funciona si el programa corre en Docker o en Linux.
+- **Con cable de red o wifi:** escribe su **dirección**, por ejemplo `192.168.1.50`. Suele salir en la hoja que imprime
+  al encenderla con el botón de papel pulsado. Resérvala en el router para que no cambie. El puerto es casi siempre **9100**.
+
+Elige si quieres abrir el cajón al cobrar en efectivo, sacar siempre el ticket en la barra y sacar las comandas en papel.
+Guarda y pulsa **«Imprimir una prueba»** y **«Abrir el cajón»**. El cajón tiene que estar enchufado a la impresora.
 
 Ese apartado se activa con `Impresora__ConfigurableEnAjustes: "true"`, ya puesto en `docker-compose.override.yml`. Con
 `dotnet run`, ponlo en `appsettings.json`. **No lo actives en un servidor compartido por varios bares.**
 
-Si tu impresora es **USB**, no pongas nada: instálala en el ordenador y el ticket se imprime desde el navegador.
+Si no pones ninguna, el ticket se imprime desde el navegador.
 
 > Sin impresora configurada, el cobro funciona igual (solo omite la impresión). Prueba con papel al
 > conectar la tuya: el formato ESC/POS es estándar (80 mm), pero conviene verificarlo con tu modelo.

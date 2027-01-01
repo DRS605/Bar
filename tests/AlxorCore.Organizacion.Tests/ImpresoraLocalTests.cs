@@ -20,7 +20,7 @@ public class ImpresoraLocalTests
     [InlineData("127.0.0.1")]
     public void Acepta_direcciones_de_la_red_del_local(string direccion)
     {
-        var r = ImpresoraLocal.Crear(Guid.NewGuid(), direccion, 9100, true, false, true, new Reloj());
+        var r = ImpresoraLocal.Crear(Guid.NewGuid(), direccion, 9100, null, true, false, true, new Reloj());
 
         r.EsCorrecto.Should().BeTrue();
         r.Valor.Direccion.Should().Be(direccion.Trim());
@@ -41,16 +41,30 @@ public class ImpresoraLocalTests
     [InlineData("3232235826")]
     [InlineData("::1")]
     public void Rechaza_lo_que_no_es_una_direccion_de_la_red_del_local(string? direccion) =>
-        ImpresoraLocal.Crear(Guid.NewGuid(), direccion, 9100, true, false, false, new Reloj()).Error.Codigo.Should().Be("impresora.direccion");
+        ImpresoraLocal.Crear(Guid.NewGuid(), direccion, 9100, null, true, false, false, new Reloj()).Error.Codigo.Should().Be("impresora.direccion");
 
     [Theory]
     [InlineData(0)]
     [InlineData(70000)]
     public void Rechaza_puertos_imposibles_sin_tocar_lo_guardado(int puerto)
     {
-        var impresora = ImpresoraLocal.Crear(Guid.NewGuid(), "192.168.1.50", 9100, true, false, false, new Reloj()).Valor;
+        var impresora = ImpresoraLocal.Crear(Guid.NewGuid(), "192.168.1.50", 9100, null, true, false, false, new Reloj()).Valor;
 
-        impresora.Configurar("192.168.1.60", puerto, false, false, false, new Reloj()).Error.Codigo.Should().Be("impresora.puerto");
+        impresora.Configurar("192.168.1.60", puerto, null, false, false, false, new Reloj()).Error.Codigo.Should().Be("impresora.puerto");
         impresora.Direccion.Should().Be("192.168.1.50");
+    }
+
+    [Fact]
+    public void Es_de_red_o_esta_instalada_en_Windows_pero_no_las_dos_cosas()
+    {
+        var impresora = ImpresoraLocal.Crear(Guid.NewGuid(), "192.168.1.50", 9100, "POS-80 (copia 1)", true, false, false, new Reloj()).Valor;
+        impresora.NombreWindows.Should().Be("POS-80 (copia 1)");
+        impresora.Direccion.Should().BeNull();
+
+        impresora.Configurar("192.168.1.50", 9100, " ", true, false, false, new Reloj()).EsCorrecto.Should().BeTrue();
+        impresora.NombreWindows.Should().BeNull();
+        impresora.Direccion.Should().Be("192.168.1.50");
+
+        impresora.Configurar(null, 9100, new string('x', 221), true, false, false, new Reloj()).Error.Codigo.Should().Be("impresora.nombre");
     }
 }

@@ -98,7 +98,8 @@ internal sealed class ConfiguracionImpresora : IEntityTypeConfiguration<Impresor
         builder.HasKey(i => i.Id);
         builder.Property(i => i.Id).HasColumnName("id");
         builder.Property(i => i.EmpresaId).HasColumnName("empresa_id").IsRequired();
-        builder.Property(i => i.Direccion).HasColumnName("direccion").HasMaxLength(15).IsRequired();
+        builder.Property(i => i.Direccion).HasColumnName("direccion").HasMaxLength(15);
+        builder.Property(i => i.NombreWindows).HasColumnName("nombre_windows").HasMaxLength(ImpresoraLocal.LongitudMaximaNombre);
         builder.Property(i => i.Puerto).HasColumnName("puerto").IsRequired();
         builder.Property(i => i.AbrirCajon).HasColumnName("abrir_cajon").IsRequired();
         builder.Property(i => i.ImprimirAlCobrar).HasColumnName("imprimir_al_cobrar").IsRequired();

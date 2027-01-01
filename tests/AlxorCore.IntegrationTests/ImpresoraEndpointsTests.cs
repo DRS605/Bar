@@ -19,7 +19,8 @@ public sealed class ImpresoraEndpointsTests : IClassFixture<FabricaApiPruebas>
     public ImpresoraEndpointsTests(FabricaApiPruebas fabrica) => _fabrica = fabrica;
 
     private sealed record IdResp(Guid Id);
-    private sealed record ImpresoraResp(bool Configurable, string? Direccion, int Puerto, bool AbrirCajon, bool ImprimirAlCobrar, bool ImprimirComandas);
+    private sealed record ImpresoraResp(bool Configurable, string? Direccion, int Puerto, string? NombreWindows, bool AbrirCajon, bool ImprimirAlCobrar, bool ImprimirComandas);
+    private sealed record InstaladasResp(bool Disponible, List<string> Nombres);
     private sealed record ErrorResp(string Codigo);
     private sealed record CodigoResp(string Url);
     private sealed record SesionResp(string Token);
@@ -57,7 +58,7 @@ public sealed class ImpresoraEndpointsTests : IClassFixture<FabricaApiPruebas>
         var ticket = await TicketAsync(dueno);
 
         (await GuardarAsync(dueno, "127.0.0.1", puerto)).StatusCode.Should().Be(HttpStatusCode.NoContent);
-        (await dueno.GetFromJsonAsync<ImpresoraResp>("/impresora")).Should().Be(new ImpresoraResp(true, "127.0.0.1", puerto, true, true, false));
+        (await dueno.GetFromJsonAsync<ImpresoraResp>("/impresora")).Should().Be(new ImpresoraResp(true, "127.0.0.1", puerto, null, true, true, false));
 
         var todo = await RecibirAsync(impresora, () => dueno.PostAsync(Ruta($"/facturas/{ticket}/imprimir?ticket=true&cajon=true"), null));
         todo.Take(3).Should().Equal(Cajon);
@@ -74,6 +75,24 @@ public sealed class ImpresoraEndpointsTests : IClassFixture<FabricaApiPruebas>
         (await GuardarAsync(dueno, "127.0.0.1", puerto, cajon: false)).EnsureSuccessStatusCode();
         (await dueno.PostAsync(Ruta($"/facturas/{ticket}/imprimir?ticket=false&cajon=true"), null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
         impresora.Pending().Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task La_impresora_USB_recibe_el_cajon_y_el_ticket_por_la_cola_de_Windows()
+    {
+        var (dueno, _) = await Ayudas.ConEmpresaAsync(_fabrica);
+        var ticket = await TicketAsync(dueno);
+        (await dueno.GetFromJsonAsync<InstaladasResp>("/impresora/instaladas"))!.Nombres.Should().Equal("GEON POS-80");
+
+        (await dueno.PutAsJsonAsync("/impresora", new { NombreWindows = @"\\otro-equipo\impresora" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await dueno.PutAsJsonAsync("/impresora", new { NombreWindows = "GEON POS-80", AbrirCajon = true })).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await dueno.GetFromJsonAsync<ImpresoraResp>("/impresora")).Should().Be(new ImpresoraResp(true, null, 9100, "GEON POS-80", true, false, false));
+
+        (await dueno.PostAsync(Ruta($"/facturas/{ticket}/imprimir?cajon=true"), null)).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        var (nombre, datos) = _fabrica.Impresoras.Enviados.Should().ContainSingle().Subject;
+        nombre.Should().Be("GEON POS-80");
+        datos.Take(3).Should().Equal(Cajon);
+        Contiene(datos, Corte).Should().BeTrue();
     }
 
     [Fact]
@@ -137,6 +156,7 @@ public sealed class ImpresoraEndpointsTests : IClassFixture<FabricaApiPruebas>
 
         (await movil.GetAsync(Ruta("/impresora"))).StatusCode.Should().Be(HttpStatusCode.OK);
         (await GuardarAsync(movil, "192.168.1.50")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await movil.GetAsync(Ruta("/impresora/instaladas"))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await movil.PostAsync(Ruta("/impresora/prueba"), null)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
         (await movil.PostAsync(Ruta("/impresora/cajon"), null)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
@@ -153,6 +173,7 @@ public sealed class ImpresoraEndpointsTests : IClassFixture<FabricaApiPruebas>
         cliente.DefaultRequestHeaders.Authorization = dueno.DefaultRequestHeaders.Authorization;
 
         (await cliente.GetFromJsonAsync<ImpresoraResp>("/impresora"))!.Should().Match<ImpresoraResp>(i => !i.Configurable && i.Direccion == null);
+        (await cliente.GetFromJsonAsync<InstaladasResp>("/impresora/instaladas"))!.Nombres.Should().BeEmpty();
         (await GuardarAsync(cliente, "192.168.1.60")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 }

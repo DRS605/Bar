@@ -60,6 +60,29 @@ try {
     Invoke-RestMethod "$u/dispositivos/$($movil.sesion.dispositivoId)/revocar" -Headers $c -Method Post | Out-Null
     Comprobar "el móvil quitado no entra" (Invoke-WebRequest "$u/mesas" -Headers $m -SkipHttpErrorCheck).StatusCode 401
 
+    # Impresora instalada en Windows (como una USB), que escribe en un fichero lo que le llega: cola de impresión real.
+    Start-Service Spooler
+    $papel = "C:\papel.bin"
+    Add-PrinterDriver -Name "Generic / Text Only"
+    Add-PrinterPort -Name $papel
+    Add-Printer -Name "Tickets de prueba ñ" -DriverName "Generic / Text Only" -PortName $papel
+    $inst = Invoke-RestMethod "$u/impresora/instaladas" -Headers $c
+    Comprobar "la impresora instalada sale en la lista" ($inst.nombres -contains "Tickets de prueba ñ") $true
+    Comprobar "las virtuales no salen" @($inst.nombres | Where-Object { $_ -like "Microsoft*" }).Count 0
+    $ajuste = @{ nombreWindows = "Tickets de prueba ñ"; abrirCajon = $true } | ConvertTo-Json
+    Invoke-RestMethod "$u/impresora" -Headers $c -Method Put -ContentType "application/json; charset=utf-8" -Body $ajuste | Out-Null
+    Invoke-RestMethod "$u/facturas/$($ticket.facturaId)/imprimir?cajon=true" -Headers $c -Method Post | Out-Null
+    Invoke-WebRequest "$u/facturas/$($ticket.facturaId)/ticket.escpos" -Headers $c -OutFile "$env:TEMP\t.escpos"
+    $esperado = "1B700032FA1B700132FA" + [Convert]::ToHexString([IO.File]::ReadAllBytes("$env:TEMP\t.escpos"))
+    $llega = ""
+    for ($i = 0; $i -lt 40 -and $llega.Length -lt $esperado.Length; $i++) {
+        Start-Sleep -Milliseconds 500
+        try { $llega = [Convert]::ToHexString([IO.File]::ReadAllBytes($papel)) } catch { $llega = "" }
+    }
+    Comprobar "cajón y ticket llegan a la impresora sin cambios" ($llega -eq $esperado) $true
+    Remove-Printer -Name "Tickets de prueba ñ"
+    Comprobar "impresora desinstalada" (Invoke-WebRequest "$u/facturas/$($ticket.facturaId)/imprimir" -Headers $c -Method Post -SkipHttpErrorCheck).StatusCode 409
+
     # Como si se apagara el equipo de golpe: debe volver a abrirse sin perder nada.
     Stop-Process $d.Proceso -Force; Start-Sleep 2
     $d = Abrir; $s = Entrar $d.Url

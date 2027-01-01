@@ -5,10 +5,10 @@ using AlxorCore.Organizacion.Dominio;
 
 namespace AlxorCore.Organizacion.Aplicacion.CasosDeUso;
 
-/// <summary>Ajustes de la impresora del local. Sin dirección significa «sin impresora».</summary>
-public sealed record DatosImpresora(string? Direccion, int Puerto = ImpresoraLocal.PuertoHabitual, bool AbrirCajon = false, bool ImprimirAlCobrar = false, bool ImprimirComandas = false);
+/// <summary>Ajustes de la impresora del local. Sin dirección ni nombre en Windows significa «sin impresora».</summary>
+public sealed record DatosImpresora(string? Direccion, int Puerto = ImpresoraLocal.PuertoHabitual, bool AbrirCajon = false, bool ImprimirAlCobrar = false, bool ImprimirComandas = false, string? NombreWindows = null);
 
-/// <summary>Caso de uso: guardar (o quitar, si no hay dirección) la impresora del local.</summary>
+/// <summary>Caso de uso: guardar (o quitar, si no se indica ninguna) la impresora del local.</summary>
 public sealed class GuardarImpresora
 {
     private readonly IRepositorioImpresoras _impresoras;
@@ -27,7 +27,7 @@ public sealed class GuardarImpresora
         ArgumentNullException.ThrowIfNull(datos);
 
         var impresora = await _impresoras.ObtenerAsync(empresaId, ct).ConfigureAwait(false);
-        if (string.IsNullOrWhiteSpace(datos.Direccion))
+        if (string.IsNullOrWhiteSpace(datos.Direccion) && string.IsNullOrWhiteSpace(datos.NombreWindows))
         {
             if (impresora is not null)
             {
@@ -36,7 +36,7 @@ public sealed class GuardarImpresora
         }
         else if (impresora is not null)
         {
-            var cambio = impresora.Configurar(datos.Direccion, datos.Puerto, datos.AbrirCajon, datos.ImprimirAlCobrar, datos.ImprimirComandas, _reloj);
+            var cambio = impresora.Configurar(datos.Direccion, datos.Puerto, datos.NombreWindows, datos.AbrirCajon, datos.ImprimirAlCobrar, datos.ImprimirComandas, _reloj);
             if (cambio.EsFallo)
             {
                 return cambio;
@@ -44,7 +44,7 @@ public sealed class GuardarImpresora
         }
         else
         {
-            var nueva = ImpresoraLocal.Crear(empresaId, datos.Direccion, datos.Puerto, datos.AbrirCajon, datos.ImprimirAlCobrar, datos.ImprimirComandas, _reloj);
+            var nueva = ImpresoraLocal.Crear(empresaId, datos.Direccion, datos.Puerto, datos.NombreWindows, datos.AbrirCajon, datos.ImprimirAlCobrar, datos.ImprimirComandas, _reloj);
             if (nueva.EsFallo)
             {
                 return Resultado.Fallo(nueva.Error);

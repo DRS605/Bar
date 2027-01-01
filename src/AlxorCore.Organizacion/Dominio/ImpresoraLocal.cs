@@ -7,28 +7,33 @@ using AlxorCore.Nucleo.Tiempo;
 namespace AlxorCore.Organizacion.Dominio;
 
 /// <summary>
-/// Impresora de tickets del local: dónde está en su red y qué hace al cobrar. Solo admite direcciones de la
-/// red local, para que el programa no pueda usarse para conectar con otros sitios.
+/// Impresora de tickets del local y qué hace al cobrar. Está en la red del local o instalada en el Windows donde
+/// corre el programa (así van las USB), nunca las dos cosas. En red solo admite direcciones locales, para que el
+/// programa no pueda usarse para conectar con otros sitios.
 /// </summary>
 public sealed class ImpresoraLocal : RaizAgregadoEmpresa<Guid>
 {
     /// <summary>Puerto habitual de las impresoras de tickets en red.</summary>
     public const int PuertoHabitual = 9100;
 
+    /// <summary>Longitud máxima del nombre de una impresora en Windows.</summary>
+    public const int LongitudMaximaNombre = 220;
+
     private ImpresoraLocal(Guid id)
         : base(id, Guid.Empty)
     {
-        Direccion = null!;
     }
 
     private ImpresoraLocal(Guid id, Guid empresaId)
         : base(id, empresaId)
     {
-        Direccion = null!;
     }
 
-    /// <summary>Dirección IPv4 en la red del local.</summary>
-    public string Direccion { get; private set; }
+    /// <summary>Dirección IPv4 en la red del local, o nulo si está instalada en Windows.</summary>
+    public string? Direccion { get; private set; }
+
+    /// <summary>Nombre con el que está instalada en Windows, o nulo si va por red.</summary>
+    public string? NombreWindows { get; private set; }
 
     public int Puerto { get; private set; }
 
@@ -43,16 +48,27 @@ public sealed class ImpresoraLocal : RaizAgregadoEmpresa<Guid>
 
     public DateTimeOffset ActualizadaEn { get; private set; }
 
-    public static Resultado<ImpresoraLocal> Crear(Guid empresaId, string? direccion, int puerto, bool abrirCajon, bool imprimirAlCobrar, bool imprimirComandas, IReloj reloj)
+    public static Resultado<ImpresoraLocal> Crear(Guid empresaId, string? direccion, int puerto, string? nombreWindows, bool abrirCajon, bool imprimirAlCobrar, bool imprimirComandas, IReloj reloj)
     {
         var impresora = new ImpresoraLocal(Guid.NewGuid(), empresaId);
-        var resultado = impresora.Configurar(direccion, puerto, abrirCajon, imprimirAlCobrar, imprimirComandas, reloj);
+        var resultado = impresora.Configurar(direccion, puerto, nombreWindows, abrirCajon, imprimirAlCobrar, imprimirComandas, reloj);
         return resultado.EsCorrecto ? Resultado.Ok(impresora) : Resultado.Fallo<ImpresoraLocal>(resultado.Error);
     }
 
-    public Resultado Configurar(string? direccion, int puerto, bool abrirCajon, bool imprimirAlCobrar, bool imprimirComandas, IReloj reloj)
+    public Resultado Configurar(string? direccion, int puerto, string? nombreWindows, bool abrirCajon, bool imprimirAlCobrar, bool imprimirComandas, IReloj reloj)
     {
         ArgumentNullException.ThrowIfNull(reloj);
+
+        if (!string.IsNullOrWhiteSpace(nombreWindows))
+        {
+            if (nombreWindows.Length > LongitudMaximaNombre)
+            {
+                return Resultado.Fallo(Error.Validacion("impresora.nombre", "El nombre de la impresora es demasiado largo."));
+            }
+
+            Fijar(null, PuertoHabitual, nombreWindows, abrirCajon, imprimirAlCobrar, imprimirComandas, reloj);
+            return Resultado.Ok();
+        }
 
         var texto = (direccion ?? string.Empty).Trim();
         if (texto.Split('.').Length != 4 || !IPAddress.TryParse(texto, out var ip) || ip.AddressFamily != AddressFamily.InterNetwork || !EsDeLaRedLocal(ip))
@@ -66,13 +82,19 @@ public sealed class ImpresoraLocal : RaizAgregadoEmpresa<Guid>
             return Resultado.Fallo(Error.Validacion("impresora.puerto", "El puerto debe estar entre 1 y 65535 (lo habitual es 9100)."));
         }
 
-        Direccion = ip.ToString();
+        Fijar(ip.ToString(), puerto, null, abrirCajon, imprimirAlCobrar, imprimirComandas, reloj);
+        return Resultado.Ok();
+    }
+
+    private void Fijar(string? direccion, int puerto, string? nombreWindows, bool abrirCajon, bool imprimirAlCobrar, bool imprimirComandas, IReloj reloj)
+    {
+        Direccion = direccion;
         Puerto = puerto;
+        NombreWindows = nombreWindows;
         AbrirCajon = abrirCajon;
         ImprimirAlCobrar = imprimirAlCobrar;
         ImprimirComandas = imprimirComandas;
         ActualizadaEn = reloj.AhoraUtc;
-        return Resultado.Ok();
     }
 
     private static bool EsDeLaRedLocal(IPAddress ip)

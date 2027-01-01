@@ -9,22 +9,25 @@ using Microsoft.Extensions.Options;
 namespace AlxorCore.Documentos.Infraestructura.Impresion;
 
 /// <summary>
-/// Impresora de tickets por <b>red</b> (RAW/JetDirect, normalmente puerto 9100): abre un socket TCP con la
-/// impresora y le envía los bytes ESC/POS. Usa la que el local haya puesto en Ajustes, si esta instalación lo
+/// Impresora de tickets del local. Por <b>red</b> (RAW/JetDirect, normalmente puerto 9100) abre un socket TCP y le
+/// envía los bytes ESC/POS; si está <b>instalada en Windows</b> (USB), se los pasa a la cola de impresión. Usa la que el local haya puesto en Ajustes, si esta instalación lo
 /// permite, y si no la de la sección «Impresora» (ver <see cref="OpcionesImpresora"/>).
 /// </summary>
-internal sealed class ImpresoraTicketsRed : IImpresoraTickets
+internal sealed class ImpresoraTicketsLocal : IImpresoraTickets
 {
     private readonly OpcionesImpresora _opciones;
     private readonly IRepositorioImpresoras _impresoras;
+    private readonly IImpresorasInstaladas _instaladas;
     private readonly IContextoEmpresa _contexto;
-    private readonly ILogger<ImpresoraTicketsRed> _log;
+    private readonly ILogger<ImpresoraTicketsLocal> _log;
 
-    public ImpresoraTicketsRed(
-        IOptions<OpcionesImpresora> opciones, IRepositorioImpresoras impresoras, IContextoEmpresa contexto, ILogger<ImpresoraTicketsRed> log)
+    public ImpresoraTicketsLocal(
+        IOptions<OpcionesImpresora> opciones, IRepositorioImpresoras impresoras, IImpresorasInstaladas instaladas,
+        IContextoEmpresa contexto, ILogger<ImpresoraTicketsLocal> log)
     {
         _opciones = opciones.Value;
         _impresoras = impresoras;
+        _instaladas = instaladas;
         _contexto = contexto;
         _log = log;
     }
@@ -36,11 +39,11 @@ internal sealed class ImpresoraTicketsRed : IImpresoraTickets
         if (_opciones.ConfigurableEnAjustes && _contexto.EmpresaId is { } empresaId
             && await _impresoras.ObtenerAsync(empresaId, ct).ConfigureAwait(false) is { } propia)
         {
-            return new DestinoImpresora(propia.Direccion, propia.Puerto, propia.AbrirCajon, propia.ImprimirAlCobrar, propia.ImprimirComandas);
+            return new DestinoImpresora(propia.Direccion, propia.Puerto, propia.NombreWindows, propia.AbrirCajon, propia.ImprimirAlCobrar, propia.ImprimirComandas);
         }
 
         return _opciones.Configurada
-            ? new DestinoImpresora(_opciones.Host!, _opciones.Puerto, _opciones.AbrirCajon, _opciones.ImprimirAlCobrar, _opciones.ImprimirComandas)
+            ? new DestinoImpresora(_opciones.Host, _opciones.Puerto, null, _opciones.AbrirCajon, _opciones.ImprimirAlCobrar, _opciones.ImprimirComandas)
             : null;
     }
 
@@ -54,12 +57,17 @@ internal sealed class ImpresoraTicketsRed : IImpresoraTickets
                 "No hay ninguna impresora de tickets configurada. Ponla en Ajustes o imprime desde el navegador."));
         }
 
+        if (destino.NombreWindows is { } nombre)
+        {
+            return await _instaladas.EnviarAsync(nombre, datos, ct).ConfigureAwait(false);
+        }
+
         using var tiempo = new CancellationTokenSource(TimeSpan.FromMilliseconds(_opciones.TiempoEsperaMs));
         using var combinado = CancellationTokenSource.CreateLinkedTokenSource(ct, tiempo.Token);
         try
         {
             using var cliente = new TcpClient();
-            await cliente.ConnectAsync(destino.Direccion, destino.Puerto, combinado.Token).ConfigureAwait(false);
+            await cliente.ConnectAsync(destino.Direccion!, destino.Puerto, combinado.Token).ConfigureAwait(false);
             await using var flujo = cliente.GetStream();
             await flujo.WriteAsync(datos, combinado.Token).ConfigureAwait(false);
             await flujo.FlushAsync(combinado.Token).ConfigureAwait(false);

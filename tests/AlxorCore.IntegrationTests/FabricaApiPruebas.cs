@@ -38,6 +38,9 @@ public sealed class FabricaApiPruebas : WebApplicationFactory<Program>, IAsyncLi
     /// <summary>Doble de correo que captura los mensajes enviados, para poder comprobarlos en los tests.</summary>
     public CorreoDePrueba Correos { get; } = new();
 
+    /// <summary>Doble de las impresoras instaladas en Windows, que apunta lo que se les manda.</summary>
+    public ImpresorasDePrueba Impresoras { get; } = new();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -45,6 +48,8 @@ public sealed class FabricaApiPruebas : WebApplicationFactory<Program>, IAsyncLi
         {
             servicios.RemoveAll<IServicioCorreo>();
             servicios.AddSingleton<IServicioCorreo>(Correos);
+            servicios.RemoveAll<IImpresorasInstaladas>();
+            servicios.AddSingleton<IImpresorasInstaladas>(Impresoras);
         });
         builder.ConfigureAppConfiguration((_, configuracion) =>
         {

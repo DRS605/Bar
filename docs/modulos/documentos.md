@@ -33,22 +33,32 @@ cualquier térmica (no depende del soporte nativo de QR de la impresora).
 
 - `GET /facturas/{id}/ticket.escpos` descarga los bytes ESC/POS (para enviarlos a mano a una impresora
   de red o por USB).
-- `POST /facturas/{id}/imprimir?ticket=&cajon=` los envía a la **impresora del local** por TCP RAW/JetDirect
-  (`ImpresoraTicketsRed`). `ticket` (sí por defecto) saca el papel; `cajon` (no por defecto) abre antes el
+- `POST /facturas/{id}/imprimir?ticket=&cajon=` los envía a la **impresora del local**
+  (`ImpresoraTicketsLocal`): por TCP RAW/JetDirect si va en red, o por la cola de impresión si está en Windows. `ticket` (sí por defecto) saca el papel; `cajon` (no por defecto) abre antes el
   cajón **si el local lo tiene activado**. Sin impresora responde `impresora.no_configurada` (400); si está
   apagada o no contesta, `impresora.error` (409).
 
 ### De dónde sale la impresora
 
-1. La que el local pone en **Ajustes → «Impresora y cajón»** (`organizacion.impresora`): dirección, puerto,
+1. La que el local pone en **Ajustes → «Impresora y cajón»** (`organizacion.impresora`): **USB** (instalada en el
+   Windows donde corre el programa) o **red** (dirección y puerto),
    abrir el cajón al cobrar en efectivo, sacar siempre el ticket en la barra y sacar las comandas en papel.
-   Solo se admiten direcciones IPv4 de red local.
+   En red solo se admiten direcciones IPv4 locales; por USB, solo nombres de la lista de instaladas.
 2. Si no hay, la de la sección `Impresora` (`Host`, `Puerto`, `AbrirCajon`, `ImprimirAlCobrar`,
    `ImprimirComandas`), única por servidor: no la uses en un servidor compartido por varios bares.
 
 El punto 1 solo funciona con **`Impresora__ConfigurableEnAjustes=true`**, que viene activado en la demo de Windows
 y en `docker-compose.override.yml`. **No lo actives en un servidor compartido**: un cliente podría usarlo para
 conectar con equipos de la red del servidor. En la nube, guardar la impresora responde 403 y se ignora la guardada.
+
+### USB: la cola de impresión de Windows
+
+`ImpresorasWindows` usa `winspool` con trabajos **RAW**: el controlador no toca los bytes, así que vale el de la marca o
+el genérico «Generic / Text Only», y no sale ninguna ventana. Antes de mandar nada mira el estado: con la impresora
+apagada, sin papel o con la tapa abierta avisa y **no lo deja en cola**, para que el cajón no se abra solo al encenderla.
+Solo ve lo que Windows informe; algunos controladores USB no dan esos estados.
+Solo funciona con el programa ejecutándose en Windows: ni en Docker ni en Linux.
+Los controladores de tipo 4 (XPS) pueden rechazar los trabajos RAW; si la prueba no sale, instala el de la marca o el genérico.
 
 ### Cajón del dinero
 
@@ -61,7 +71,7 @@ La venta ya está hecha cuando se imprime: si la impresora falla, la app solo av
 
 ### Imprimir desde el navegador
 
-Si el servidor no alcanza la impresora (en la nube, o si va por **USB**), la app **imprime desde el propio
+Si el servidor no alcanza la impresora (en la nube, o si no se ha puesto ninguna en Ajustes), la app **imprime desde el propio
 dispositivo** con su diálogo de impresión: en ordenador directamente y en móvil o tablet con el botón «Abrir e
 imprimir». La impresora tiene que estar instalada en ese dispositivo. Por esta vía Bar Query **no abre el cajón**;
 muchos controladores de Windows permiten abrirlo al imprimir.
@@ -78,7 +88,8 @@ no reconocería esas facturas. La huella se sigue calculando y guardando.
 | `GET` | `/facturas/{id}/ticket.escpos` | permiso `factura.leer` | Descarga el ticket en ESC/POS. |
 | `POST` | `/facturas/{id}/imprimir` | permiso `factura.leer` o `hosteleria.gestionar` | Saca el ticket y/o abre el cajón. |
 | `GET` | `/impresora` | permiso `empresa.ajustes`, `factura.leer` o `hosteleria.gestionar` | Impresora del local y qué hace al cobrar. |
-| `PUT` | `/impresora` | permiso `empresa.ajustes` | La guarda (sin dirección, la quita). |
+| `PUT` | `/impresora` | permiso `empresa.ajustes` | La guarda (sin dirección ni nombre, la quita). |
+| `GET` | `/impresora/instaladas` | permiso `empresa.ajustes` | Impresoras instaladas en el Windows del programa. |
 | `POST` | `/impresora/prueba` | permiso `empresa.ajustes` | Hoja de prueba. |
 | `POST` | `/impresora/cajon` | permiso `cobro.registrar` | Abre el cajón sin cobrar. |
 
@@ -90,7 +101,8 @@ no reconocería esas facturas. La huella se sigue calculando y guardando.
 - `IGeneradorComandaCocina` → `GeneradorComandaCocinaEscPos` (comanda de cocina en ESC/POS, sin precios).
 - `IGeneradorCuenta` → `GeneradorCuentaEscPos` (cuenta previa/pre-ticket en ESC/POS, con importes y marcada «sin valor fiscal»).
 - `IGeneradorOrdenesImpresora` → `GeneradorOrdenesEscPos` (abrir el cajón y hoja de prueba).
-- `IImpresoraTickets` → `ImpresoraTicketsRed` (TCP), con la impresora de Ajustes o la de la configuración.
+- `IImpresoraTickets` → `ImpresoraTicketsLocal`, con la impresora de Ajustes o la de la configuración.
+- `IImpresorasInstaladas` → `ImpresorasWindows` (cola de impresión de Windows, para las USB).
 
 ## Tests
 
@@ -107,5 +119,6 @@ no reconocería esas facturas. La huella se sigue calculando y guardando.
   configurada (400 `impresora.no_configurada`). La **cuenta previa** de una comanda se prueba en el
   módulo Hostelería (descarga ESC/POS sin emitir factura; aviso al imprimir sin impresora).
   `ImpresoraEndpointsTests` usa una impresora simulada en red: cajón y ticket según los ajustes, comandas,
-  impresora apagada, aislamiento entre locales, permisos y servidor compartido. **Sin probar con una impresora ni
+  impresora apagada, aislamiento entre locales, permisos y servidor compartido.
+  `demo/probar.ps1` instala una impresora en un **Windows real** y comprueba que cajón y ticket llegan byte a byte. **Sin probar con una impresora ni
   un cajón reales.**

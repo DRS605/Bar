@@ -9,7 +9,10 @@ using AlxorCore.Organizacion.Aplicacion.Puertos;
 namespace AlxorCore.Api.Endpoints;
 
 /// <summary>Impresora del local: si se puede poner aquí y, si hay, cuál es y qué hace al cobrar.</summary>
-public sealed record ImpresoraDto(bool Configurable, string? Direccion, int Puerto, bool AbrirCajon, bool ImprimirAlCobrar, bool ImprimirComandas);
+public sealed record ImpresoraDto(bool Configurable, string? Direccion, int Puerto, string? NombreWindows, bool AbrirCajon, bool ImprimirAlCobrar, bool ImprimirComandas);
+
+/// <summary>Impresoras instaladas en el ordenador del programa. «Disponible» es falso si no es un Windows.</summary>
+public sealed record ImpresorasInstaladasDto(bool Disponible, IReadOnlyList<string> Nombres);
 
 /// <summary>Impresora de tickets y cajón del dinero del local.</summary>
 public static class EndpointsImpresora
@@ -25,7 +28,11 @@ public static class EndpointsImpresora
             .RequierePermiso(Permisos.EmpresaAjustes, Permisos.FacturaLeer, Permisos.HosteleriaGestionar);
 
         impresora.MapPut("", GuardarAsync)
-            .WithSummary("Guarda la impresora del local (sin dirección, la quita). Solo en instalaciones propias del bar.")
+            .WithSummary("Guarda la impresora del local (sin dirección ni nombre, la quita). Solo en instalaciones propias del bar.")
+            .RequierePermiso(Permisos.EmpresaAjustes);
+
+        impresora.MapGet("/instaladas", Instaladas)
+            .WithSummary("Impresoras instaladas en el ordenador donde corre el programa (USB).")
             .RequierePermiso(Permisos.EmpresaAjustes);
 
         impresora.MapPost("/prueba", ProbarAsync)
@@ -43,22 +50,34 @@ public static class EndpointsImpresora
     private static async Task<IResult> ObtenerAsync(IImpresoraTickets impresora, CancellationToken ct)
     {
         var d = await impresora.DestinoAsync(ct).ConfigureAwait(false);
-        return Results.Ok(new ImpresoraDto(impresora.ConfigurableEnAjustes, d?.Direccion, d?.Puerto ?? 9100,
+        return Results.Ok(new ImpresoraDto(impresora.ConfigurableEnAjustes, d?.Direccion, d?.Puerto ?? 9100, d?.NombreWindows,
             d?.AbrirCajon ?? false, d?.ImprimirAlCobrar ?? false, d?.ImprimirComandas ?? false));
     }
 
+    // En un servidor compartido no se enseñan las impresoras de la máquina.
+    private static IResult Instaladas(IImpresoraTickets impresora, IImpresorasInstaladas instaladas) =>
+        Results.Ok(impresora.ConfigurableEnAjustes && instaladas.Disponible
+            ? new ImpresorasInstaladasDto(true, instaladas.Listar())
+            : new ImpresorasInstaladasDto(false, Array.Empty<string>()));
+
     private static async Task<IResult> GuardarAsync(
-        DatosImpresora datos, IContextoEmpresa contexto, IImpresoraTickets impresora, GuardarImpresora caso, CancellationToken ct)
+        DatosImpresora datos, IContextoEmpresa contexto, IImpresoraTickets impresora, IImpresorasInstaladas instaladas, GuardarImpresora caso, CancellationToken ct)
     {
         if (contexto.EmpresaId is not { } empresaId)
         {
             return ResultadosHttp.AProblema(Error.Validacion("empresa.no_seleccionada", "Selecciona una empresa primero."));
         }
 
-        return impresora.ConfigurableEnAjustes
-            ? (await caso.EjecutarAsync(empresaId, datos, ct).ConfigureAwait(false)).ASinContenido()
-            : ResultadosHttp.AProblema(Error.Prohibido("impresora.en_la_nube",
+        if (!impresora.ConfigurableEnAjustes)
+        {
+            return ResultadosHttp.AProblema(Error.Prohibido("impresora.en_la_nube",
                 "El programa no está instalado en el local, así que no llega a su impresora. Imprime desde el navegador."));
+        }
+
+        // Solo nombres de la lista: un nombre libre podría apuntar a la impresora de otro equipo (\\equipo\impresora).
+        return !string.IsNullOrWhiteSpace(datos.NombreWindows) && !instaladas.Listar().Contains(datos.NombreWindows)
+            ? ResultadosHttp.AProblema(Error.Validacion("impresora.nombre", "Esa impresora no está instalada en este ordenador."))
+            : (await caso.EjecutarAsync(empresaId, datos, ct).ConfigureAwait(false)).ASinContenido();
     }
 
     private static async Task<IResult> ProbarAsync(

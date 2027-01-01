@@ -36,14 +36,15 @@ public static class RegistroServicios
             servicios.AddScoped<IServicioCorreo, ServicioCorreoStub>();
         }
 
-        // Impresión de tickets: generadores ESC/POS y la impresora de red (la de Ajustes o la de la
+        // Impresión de tickets: generadores ESC/POS y la impresora (la de Ajustes o la de la
         // sección «Impresora»; si no hay ninguna, informa de que no está configurada).
         servicios.AddScoped<IGeneradorTicketEscPos, GeneradorTicketEscPos>();
         servicios.AddScoped<IGeneradorComandaCocina, GeneradorComandaCocinaEscPos>();
         servicios.AddScoped<IGeneradorCuenta, GeneradorCuentaEscPos>();
         servicios.AddOptions<OpcionesImpresora>().Bind(configuracion.GetSection(OpcionesImpresora.Seccion));
         servicios.AddScoped<IGeneradorOrdenesImpresora, GeneradorOrdenesEscPos>();
-        servicios.AddScoped<IImpresoraTickets, ImpresoraTicketsRed>();
+        servicios.AddSingleton<IImpresorasInstaladas, ImpresorasWindows>();
+        servicios.AddScoped<IImpresoraTickets, ImpresoraTicketsLocal>();
 
         servicios.AddScoped<GenerarPdfFactura>();
         servicios.AddScoped<EnviarFacturaPorEmail>();

@@ -168,7 +168,6 @@ namespace AlxorCore.Organizacion.Infraestructura.Persistencia.Migraciones
                         .HasColumnName("actualizada_en");
 
                     b.Property<string>("Direccion")
-                        .IsRequired()
                         .HasMaxLength(15)
                         .HasColumnType("character varying(15)")
                         .HasColumnName("direccion");
@@ -184,6 +183,11 @@ namespace AlxorCore.Organizacion.Infraestructura.Persistencia.Migraciones
                     b.Property<bool>("ImprimirComandas")
                         .HasColumnType("boolean")
                         .HasColumnName("imprimir_comandas");
+
+                    b.Property<string>("NombreWindows")
+                        .HasMaxLength(220)
+                        .HasColumnType("character varying(220)")
+                        .HasColumnName("nombre_windows");
 
                     b.Property<int>("Puerto")
                         .HasColumnType("integer")
