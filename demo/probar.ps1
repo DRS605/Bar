@@ -37,6 +37,9 @@ try {
     $mesas = Invoke-RestMethod "$u/mesas" -Headers $c
     Comprobar "mesas" $mesas.Count 8
     Comprobar "reservas de hoy" (Invoke-RestMethod "$u/reservas" -Headers $c).Count 3
+    $hoy = Get-Date
+    $semana = Invoke-RestMethod "$u/informes/ventas?desde=$($hoy.AddDays(-6).ToString('yyyy-MM-dd'))&hasta=$($hoy.ToString('yyyy-MM-dd'))" -Headers $c
+    Comprobar "días con ventas de ejemplo" @($semana.porDiaSemana | Where-Object importe -gt 0).Count 7
     $carta = Invoke-RestMethod "$u/carta/$($s.Empresa)/datos?idioma=es"
     Comprobar "menú del día en la carta pública" $carta.menuDia.precio 12.5
     $comanda = Invoke-RestMethod "$u/comandas" -Headers $c -Method Post -ContentType "application/json" -Body (@{ mesaId = ($mesas | Where-Object nombre -eq "Mesa 2").id } | ConvertTo-Json)

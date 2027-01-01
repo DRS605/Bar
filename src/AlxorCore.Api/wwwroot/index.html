@@ -140,6 +140,68 @@
     .tile.feat .tileic { background: rgba(255,255,255,.14); color:#fff; }
     .tile.feat:hover { box-shadow: 0 14px 30px rgba(20,60,45,.35); }
 
+    /* ---------- Inicio: el pulso del bar (ventas de hoy, sala, reservas y lo más pedido) ---------- */
+    .pulso { position:relative; overflow:hidden; background: var(--side); color:#eef4f0; border-radius:20px; padding:28px 30px 0; margin-bottom:18px;
+      display:grid; grid-template-columns: 1fr 1.05fr; gap:10px 36px; }
+    .pulso .eyebrow { display:inline-flex; align-items:center; gap:8px; font-size:12.5px; font-weight:650; color:#a9c9ba; }
+    .pulso .eyebrow .dot { width:8px; height:8px; border-radius:50%; background:#63d9a4; }
+    .pulso h1 { font-family:var(--display); font-weight:600; font-size:clamp(25px,3.2vw,33px); line-height:1.12; letter-spacing:-.01em; margin:8px 0 20px; }
+    .pulso .hoy small { display:block; color:#a9c9ba; font-size:13px; }
+    .pulso .hoy b { display:block; font-size:clamp(40px,5.4vw,56px); line-height:1.05; font-weight:760; letter-spacing:-.035em; font-variant-numeric:tabular-nums; margin:2px 0 4px; }
+    .pulso .acc { display:flex; gap:10px; flex-wrap:wrap; margin:20px 0 24px; }
+    .pulso .acc button { border:0; border-radius:12px; padding:12px 18px; font-size:14.5px; font-weight:680; }
+    .pulso .acc .uno { background:#e39a55; color:#23150a; } .pulso .acc .uno:hover { background:#edab6b; }
+    .pulso .acc .dos { background:rgba(255,255,255,.12); color:#fff; } .pulso .acc .dos:hover { background:rgba(255,255,255,.2); }
+    .sem { display:grid; grid-template-rows:auto 1fr; min-width:0; }
+    .sem > small { color:#a9c9ba; font-size:13px; }
+    .sem .cols { display:grid; grid-template-columns:repeat(7,1fr); gap:10px; min-height:190px; margin:10px 0 20px; }
+    .sem .col { display:grid; grid-template-rows:1fr auto; text-align:center; min-width:0; }
+    .sem .caja { display:flex; flex-direction:column; justify-content:flex-end; align-items:stretch; }
+    .sem .caja i { display:block; background:#3c7d62; border-radius:7px 7px 3px 3px; min-height:4px; transform-origin:bottom; }
+    .sem .caja em { font-style:normal; font-size:11.5px; color:#c9dcd2; margin-bottom:5px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+    .sem .col > span { font-size:12px; color:#a9c9ba; margin-top:8px; }
+    .sem .col.hoyc i { background:#e39a55; } .sem .col.hoyc > span, .sem .col.hoyc em { color:#fff; font-weight:700; }
+    .pulso .mesn { grid-column:1/-1; margin:0 -30px; padding:0 30px; display:flex; flex-wrap:wrap; gap:0 34px; background:rgba(255,255,255,.05); }
+    .pulso .mesn button { background:none; border:0; color:#a9c9ba; font-size:13px; padding:14px 0; text-align:left; }
+    .pulso .mesn b { color:#fff; font-size:15px; margin-left:6px; font-variant-numeric:tabular-nums; } .pulso .mesn button:hover { color:#fff; }
+    .pulso button:focus-visible, .mchip:focus-visible, .tile:focus-visible, .vivo h2 button:focus-visible { outline:3px solid #e39a55; outline-offset:2px; }
+    .pulso.sinv { grid-template-columns:1fr; }
+
+    .vivo { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:16px; margin-bottom:18px; }
+    .vivo section { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:18px 20px; min-width:0; }
+    .vivo h2 { display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:15.5px; margin:0 0 14px; }
+    .vivo h2 button { background:none; border:0; color:var(--accent); font-size:13px; font-weight:650; padding:4px 0; }
+    .vivo .nada { color:var(--muted); margin:0; line-height:1.5; }
+    .mchips { display:grid; grid-template-columns:repeat(auto-fill,minmax(84px,1fr)); gap:8px; max-height:236px; overflow:auto; padding:3px; margin:-3px; }
+    .mchip { border:1.5px solid #d5e3db; background:#f6faf7; color:var(--muted); border-radius:11px; padding:9px 6px; font-size:12.5px; min-height:54px; overflow-wrap:anywhere; }
+    .mchip b { display:block; font-size:13.5px; margin-top:2px; font-variant-numeric:tabular-nums; }
+    .mchip.oc { background:#a85e26; border-color:#a85e26; color:#fff; } .mchip:hover { border-color:var(--accent); } .mchip.oc:hover { border-color:#5f3210; }
+    .fila { display:flex; align-items:center; gap:12px; padding:9px 0; border-top:1px solid var(--line); } .fila:first-of-type { border-top:0; padding-top:0; }
+    .fila time { font-weight:750; font-size:15px; font-variant-numeric:tabular-nums; color:var(--accent); min-width:46px; }
+    .fila div { min-width:0; flex:1; } .fila small { color:var(--muted); display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .top5 { display:grid; gap:11px; } .top5 p { display:flex; justify-content:space-between; gap:10px; margin:0 0 5px; font-size:13.5px; }
+    .top5 p span { font-variant-numeric:tabular-nums; color:var(--muted); white-space:nowrap; }
+    .top5 i { display:block; height:8px; border-radius:5px; background:var(--accent); transform-origin:left; } .top5 .pista { background:var(--accent-soft); border-radius:5px; }
+
+    /* Cada grupo del menú, su color: se encuentra antes de leerlo. */
+    .g-sala .tileic { background:#dff0e7; color:#17694c; } .g-ventas .tileic { background:#fbe8d5; color:#9a5219; }
+    .g-compras .tileic { background:#e1ebf6; color:#2a5f93; } .g-datos .tileic { background:#f5e6ee; color:#93406a; }
+
+    /* Solo la primera vez que se entra: quien vuelve a Inicio veinte veces por turno no espera a nada. */
+    .estreno .col i { animation:crecey .7s cubic-bezier(.2,.8,.2,1) both; animation-delay:calc(var(--i)*60ms); }
+    .estreno .top5 i { animation:crecex .7s cubic-bezier(.2,.8,.2,1) both; animation-delay:calc(.25s + var(--i)*70ms); }
+    .estreno .vivo section, .estreno .mgrupo { animation:sube .45s ease-out both; animation-delay:calc(var(--i)*70ms); }
+    @keyframes crecey { from { transform:scaleY(0) } } @keyframes crecex { from { transform:scaleX(0) } }
+    @keyframes sube { from { opacity:0; transform:translateY(10px) } }
+    @media (prefers-reduced-motion: reduce) { .estreno * { animation:none !important; } }
+    @media (max-width: 900px) { .pulso { grid-template-columns:1fr; padding:20px 18px 0; } .pulso .mesn { margin:0 -18px; padding:6px 18px; gap:0 24px; } .pulso .mesn button { padding:9px 0; }
+      .pulso .acc { margin:16px 0 12px; } .sem .cols { min-height:150px; gap:7px; } }
+    @media (max-width: 1010px) { .tiles { grid-template-columns:1fr 1fr; } }
+    @media (min-width: 640px) and (max-width: 1010px) { .vivo { grid-template-columns:1fr 1fr; } .vivo section:nth-child(3) { grid-column:1/-1; } }
+    @media (max-width: 520px) { .pulso .acc button { flex:1; padding:13px 8px; } .sem .caja em { font-size:10.5px; }
+      .tiles { grid-template-columns:1fr 1fr; gap:10px; } .tile { flex-direction:column; align-items:flex-start; gap:10px; padding:14px; }
+      .tile .tileic { width:40px; height:40px; } }
+
     .greet { margin-bottom: 22px; }
     .greet h1 { font-family: var(--display); font-weight:600; font-size: 26px; letter-spacing:-.01em; margin: 0 0 4px; }
     .greet p { color: var(--muted); margin: 0; }
@@ -596,11 +658,14 @@
     function toggleMenu(){}
     function closeMenu(){}
     function ir(k){ if(vista==="tpv" && k!=="tpv" && typeof tpvParar==="function") tpvParar(); vista=k;
+      cabecera(k);
+      window.scrollTo(0,0);
+      ({inicio:vInicio,presupuestos:vPresupuestos,facturas:vFacturas,tpv:vTpv,recurrentes:vRecurrentes,clientes:vClientes,productos:vProductos,promociones:vPromos,hosteleria:vHosteleria,plano:vPlano,reservas:vReservas,cartaqr:vCartaQr,gastos:vGastos,proveedores:vProveedores,cobros:vCobros,remesas:vRemesa,pagos:vPagos,conciliacion:vConciliacion,informes:vInformes,ajustes:vAjustes}[k])();
+    }
+    function cabecera(k){
       const back=document.getElementById("backBtn"), title=document.getElementById("viewTitle");
       if(k==="inicio"){ if(back)back.style.display="none"; if(title)title.textContent=""; }
       else { if(back)back.style.display=""; if(title)title.textContent=TITULOS[k]||k; }
-      window.scrollTo(0,0);
-      ({inicio:vInicio,presupuestos:vPresupuestos,facturas:vFacturas,tpv:vTpv,recurrentes:vRecurrentes,clientes:vClientes,productos:vProductos,promociones:vPromos,hosteleria:vHosteleria,plano:vPlano,reservas:vReservas,cartaqr:vCartaQr,gastos:vGastos,proveedores:vProveedores,cobros:vCobros,remesas:vRemesa,pagos:vPagos,conciliacion:vConciliacion,informes:vInformes,ajustes:vAjustes}[k])();
     }
     const view = h => document.getElementById("view").innerHTML=h;
     const panel = (t,c,a="") => `<div class="panel">${(t||a)?`<div class="panel-head">${t?`<h2>${t}</h2>`:'<span></span>'}${a}</div>`:''}<div class="panel-body">${c}</div></div>`;
@@ -610,34 +675,59 @@
     function bannerMes(v1,v2){
       if(!v1||!v2) return "";
       const a=Number(v1.ventaTotal||0), b=Number(v2.ventaTotal||0);
-      if(a===0 && b===0) return "";
-      if(b===0) return `<div class="insight up">🚀 Este mes llevas <strong>${eur(a)}</strong>. El mes pasado, a estas alturas, aún no había ventas — buen arranque.</div>`;
+      if(b===0) return "";
       const pct=(a-b)/b*100, up=pct>=0;
       const emo=up?(pct>=10?"🔥":"👍"):(pct<=-10?"⚠️":"📉");
       const txt=up?`un <strong>${pct.toFixed(0)}% más</strong>`:`un <strong>${Math.abs(pct).toFixed(0)}% menos</strong>`;
       const cola=up?(pct>=10?" ¡Gran mes!":" Vas bien."):(pct<=-10?" Aún hay margen para remontar.":" Muy parejo al mes pasado.");
       return `<div class="insight ${up?'up':'down'}">${emo} Este mes llevas <strong>${eur(a)}</strong> — ${txt} que el mes pasado a estas alturas (${eur(b)}).${cola}</div>`;
     }
-    async function vInicio() {
-      view('<div class="muted">Cargando…</div>');
-      const pad=n=>String(n).padStart(2,"0"), ymd=(yy,mm,dd)=>`${yy}-${pad(mm+1)}-${pad(dd)}`;
+    let inicioVisto=false, inicioReloj=null;
+    // Al tocar una mesa ocupada se va directo a su cuenta; una libre lleva al salón.
+    function inicioMesa(comandaId){ if(!comandaId){ ir("hosteleria"); return; } vista="hosteleria"; cabecera(vista); window.scrollTo(0,0); hosVerComanda(comandaId); }
+    function inicioContar(el,hasta){ const t0=performance.now(), d=800;
+      const paso=t=>{ if(!el.isConnected) return; const x=Math.min(1,(t-t0)/d); el.textContent=eur(hasta*(1-Math.pow(1-x,3))); if(x<1) requestAnimationFrame(paso); };
+      requestAnimationFrame(paso); }
+    async function vInicio(refresco=false) {
+      if(!refresco) view('<div class="muted">Cargando…</div>');
       const now=new Date(), y=now.getFullYear(), m=now.getMonth(), dnum=now.getDate();
-      const lm=new Date(y,m-1,1), ly=lm.getFullYear(), lmo=lm.getMonth(), finPrev=new Date(ly,lmo+1,0).getDate();
-      const rMes=`desde=${ymd(y,m,1)}&hasta=${ymd(y,m,dnum)}`, rPrev=`desde=${ymd(ly,lmo,1)}&hasta=${ymd(ly,lmo,Math.min(dnum,finPrev))}`;
-      const [d,mesas,reservas,prods,vMes,vPrev]=await Promise.all([api("/informes/dashboard"),api("/mesas").catch(()=>[]),api("/reservas").catch(()=>[]),api("/productos").catch(()=>[]),api(`/informes/ventas?${rMes}`).catch(()=>null),api(`/informes/ventas?${rPrev}`).catch(()=>null)]);
-      const fecha=new Date().toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"});
-      const hora=new Date().getHours(); const saludo=hora<13?"Buenos días":hora<20?"Buenas tardes":"Buenas noches";
-      const nombre=(usuario?.nombre||"").split(" ")[0];
+      const finPrev=new Date(y,m,0).getDate();
+      const ventas=(a,b)=>api(`/informes/ventas?desde=${fechaLocal(a)}&hasta=${fechaLocal(b)}`).catch(()=>null);
+      // Sin permiso de informes (camarero) estas llamadas fallan y el panel se muestra sin importes de venta.
+      const [d,mesas,reservas,prods,vMes,vPrev,v7]=await Promise.all([api("/informes/dashboard").catch(()=>null),api("/mesas").catch(()=>[]),api("/reservas").catch(()=>[]),api("/productos").catch(()=>[]),
+        ventas(new Date(y,m,1),now),ventas(new Date(y,m-1,1),new Date(y,m-1,Math.min(dnum,finPrev))),ventas(new Date(y,m,dnum-6),now)]);
+      if(vista!=="inicio") return;
+      const fecha=now.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"});
+      const hora=now.getHours(); const saludo=hora<13?"Buenos días":hora<20?"Buenas tardes":"Buenas noches";
+      const nombre=esc((usuario?.nombre||"").split(" ")[0]);
       const ocup=mesas.filter(m=>m.ocupada).length;
       const hoy=hoyLocal();
-      const resHoy=reservas.filter(r=>fechaLocal(new Date(r.fechaHora))===hoy && (r.estado==="Pendiente"||r.estado==="Confirmada")).length;
+      const deHoy=reservas.filter(r=>fechaLocal(new Date(r.fechaHora))===hoy && (r.estado==="Pendiente"||r.estado==="Confirmada")), resHoy=deHoy.length;
       const sinCarta=!prods.length, sinMesas=!mesas.length, onboarding=sinCarta||sinMesas;
-      const greet=`<div class="lgreet"><span class="eyebrow"><span class="dot"></span>${fecha.charAt(0).toUpperCase()+fecha.slice(1)}</span><h1>${saludo}, ${nombre}</h1><p>Este es el pulso de <strong>${empresa.razonSocial}</strong>. Elige por dónde empezar.</p></div>`;
-      const kpis=`<div class="kpis">
-        <div class="kpi kpi-link" onclick="ir('informes')" title="Ver informes"><div class="top"><div class="chipico">${kIcon.fact}</div></div><div class="lbl">Ventas este mes</div><div class="val">${eur(d.facturadoMes)}</div></div>
-        <div class="kpi kpi-link" onclick="ir('gastos')" title="Ver gastos"><div class="top"><div class="chipico">${kIcon.gasto}</div></div><div class="lbl">Gastos este mes</div><div class="val">${eur(d.gastadoMes)}</div></div>
-        <div class="kpi pos kpi-link" onclick="ir('hosteleria')" title="Ir a Barra / Salón"><div class="top"><div class="chipico">${ICON.hosteleria}</div></div><div class="lbl">Mesas ocupadas</div><div class="val">${ocup}<span style="font-size:15px;color:var(--muted)"> / ${mesas.length}</span></div></div>
-        ${esPro()?`<div class="kpi kpi-link" onclick="ir('reservas')" title="Ver reservas"><div class="top"><div class="chipico">${ICON.reservas}</div></div><div class="lbl">Reservas hoy</div><div class="val">${resHoy}</div></div>`:`<div class="kpi kpi-link" onclick="ir('ajustes')" title="Tu plan"><div class="top"><div class="chipico">${ICON.ajustes}</div></div><div class="lbl">Tu plan</div><div class="val" style="font-size:20px">Essential</div></div>`}</div>`;
+      const greet=`<div class="lgreet"><span class="eyebrow"><span class="dot"></span>${fecha.charAt(0).toUpperCase()+fecha.slice(1)}</span><h1>${saludo}, ${nombre}</h1><p>Vamos a poner en marcha <strong>${esc(empresa.razonSocial)}</strong>.</p></div>`;
+      // Siete días seguidos: a cada día de la semana le toca exactamente una fecha.
+      const dias=v7?Array.from({length:7},(_,i)=>{ const f=new Date(y,m,dnum-6+i), x=v7.porDiaSemana.find(z=>z.diaSemana===(f.getDay()||7));
+        return {nombre:i===6?"Hoy":f.toLocaleDateString("es-ES",{weekday:"short"}).replace(".",""),importe:Number(x?.importe||0),tickets:x?.tickets||0}; }):[];
+      const vh=dias[6], maxDia=Math.max(1,...dias.map(x=>x.importe));
+      const corto=n=>n>=1000?(n/1000).toLocaleString("es-ES",{maximumFractionDigits:1})+" k€":Math.round(n)+" €";
+      const pulso=`<div class="pulso${v7?"":" sinv"}"><div>
+          <span class="eyebrow"><span class="dot"></span>${fecha.charAt(0).toUpperCase()+fecha.slice(1)}</span>
+          <h1>${saludo}, ${nombre}</h1>
+          ${v7?`<div class="hoy"><small>Vendido hoy en ${esc(empresa.razonSocial)}</small><b id="hoyVal">${eur(vh.importe)}</b><small>${vh.tickets?`${vh.tickets} ${vh.tickets===1?"ticket":"tickets"}, ${eur(vh.importe/vh.tickets)} de media`:"Aún sin tickets. ¡A por el primero!"}${dias[5].importe?` · Ayer, ${eur(dias[5].importe)}`:""}</small></div>`:""}
+          <div class="acc"><button class="uno" onclick="ir('hosteleria')">Abrir el salón</button><button class="dos" onclick="ir('tpv')">Cobrar en barra</button></div></div>
+        ${v7?`<div class="sem"><small>Ventas de los últimos 7 días</small><div class="cols">${dias.map((x,i)=>`<div class="col${i===6?" hoyc":""}" title="${eur(x.importe)} · ${x.tickets} tickets"><div class="caja"><em>${x.importe?corto(x.importe):"–"}</em><i style="--i:${i};height:${(x.importe/maxDia*82).toFixed(1)}%"></i></div><span>${x.nombre}</span></div>`).join("")}</div></div>`:""}
+        ${d?`<div class="mesn"><button onclick="ir('informes')">Ventas del mes<b>${eur(d.facturadoMes)}</b></button><button onclick="ir('gastos')">Gastos del mes<b>${eur(d.gastadoMes)}</b></button>${vMes?.tickets?`<button onclick="ir('informes')">Ticket medio<b>${eur(vMes.ticketMedio)}</b></button>`:""}${esPro()?"":`<button onclick="ir('ajustes')">Tu plan<b>Essential</b></button>`}</div>`:""}</div>`;
+      const seccion=(i,titulo,k,enlace,html)=>`<section style="--i:${i}"><h2>${titulo}<button onclick="ir('${k}')">${enlace}</button></h2>${html}</section>`;
+      const sala=seccion(0,ocup?`Sala: ${ocup} de ${mesas.length} ocupadas`:"Sala: todo libre","plano","Ver plano",
+        `<div class="mchips">${mesas.map(x=>`<button class="mchip${x.ocupada?" oc":""}" onclick="inicioMesa(${x.ocupada&&x.comandaAbiertaId?`'${x.comandaAbiertaId}'`:""})">${esc(x.nombre)}<b>${x.ocupada?eur(x.totalComandaAbierta):"Libre"}</b></button>`).join("")}</div>`);
+      const prox=deHoy.filter(r=>new Date(r.fechaHoraFin)>now).sort((a,b)=>new Date(a.fechaHora)-new Date(b.fechaHora));
+      const resv=!esPro()?"":seccion(1,"Próximas reservas","reservas","Ver agenda",prox.length
+        ?prox.slice(0,4).map(r=>`<div class="fila"><time>${new Date(r.fechaHora).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}</time><div><strong>${esc(r.nombreCliente)}</strong><small>${r.comensales} ${r.comensales===1?"persona":"personas"}${r.notas?" · "+esc(r.notas):""}</small></div>${r.estado==="Pendiente"?'<span class="pill wait">Por confirmar</span>':""}</div>`).join("")+(prox.length>4?`<small class="muted">Y ${prox.length-4} más hoy.</small>`:"")
+        :`<p class="nada">No quedan reservas para hoy.</p>`);
+      const top=(v7?.topProductos||[]).slice(0,5), maxTop=Math.max(1,...top.map(t=>t.unidades));
+      const pedido=!v7?"":seccion(2,"Lo más pedido esta semana","informes","Ver informes",top.length
+        ?`<div class="top5">${top.map((t,i)=>`<div><p><strong>${esc(t.descripcion)}</strong><span>${Number(t.unidades).toLocaleString("es-ES")} uds.</span></p><div class="pista"><i style="--i:${i};width:${(t.unidades/maxTop*100).toFixed(1)}%"></i></div></div>`).join("")}</div>`
+        :`<p class="nada">En cuanto cobres los primeros tickets, aquí verás qué se vende más.</p>`);
       const paso=(hecho,titulo,desc,accion)=>`<div class="onb-step${hecho?" done":""}"><span class="onb-check">${hecho?"✓":""}</span><div style="flex:1;min-width:0"><strong>${titulo}</strong><br><small class="muted">${desc}</small></div>${hecho?'<span class="pill ok">Hecho</span>':accion}</div>`;
       const onb=`<div class="panel onb"><div style="padding:20px 22px">
         <span class="eyebrow" style="color:var(--copper)">Primeros pasos</span>
@@ -652,13 +742,18 @@
       const tilePro=(k,titulo,hint)=> esPro()
         ? tile(k,titulo,hint)
         : `<button class="tile" onclick="planUpsell()" title="Incluida en el plan Pro" style="position:relative;opacity:.9"><span class="tileic">${ICON[k]}</span><span class="tiletx"><b>${titulo}</b><small>${hint}</small></span><span class="pill" style="position:absolute;top:10px;right:10px;background:var(--copper);color:#fff">Pro</span></button>`;
-      const grupo=(label,html)=>`<div class="catlabel">${label}</div><div class="tiles">${html}</div>`;
+      const grupo=(label,clase,i,html)=>`<div class="mgrupo g-${clase}" style="--i:${i}"><div class="catlabel">${label}</div><div class="tiles">${html}</div></div>`;
       const menu=
-        grupo("Sala", tile("hosteleria","Barra / Salón",`${ocup} de ${mesas.length} mesas ocupadas`)+tile("plano","Plano del local","Croquis y zonas")+tilePro("reservas","Reservas",esPro()?`${resHoy} para hoy`:"Agenda y aforo")+tilePro("cartaqr","Carta con QR","Menú y autopedido"))+
-        grupo("Ventas", tile("tpv","TPV · Tickets","Cobrar en la barra",true)+tile("clientes","Clientes","Habituales y datos"))+
-        grupo("Compras", tile("gastos","Gastos","Compras y tickets de proveedor")+tile("proveedores","Proveedores","Tu agenda")+tile("pagos","Pagos","Pagos a proveedores"))+
-        grupo("Catálogo y datos", tile("productos","Artículos","Carta y stock")+tile("promociones","Promociones","Descuentos y happy hour")+tile("informes","Informes","Ventas y libros")+tile("ajustes","Ajustes","Empresa y usuarios"));
-      view(greet+(onboarding?onb:kpis+bannerMes(vMes,vPrev))+menu);
+        grupo("Sala","sala",3, tile("hosteleria","Barra / Salón",`${ocup} de ${mesas.length} mesas ocupadas`)+tile("plano","Plano del local","Croquis y zonas")+tilePro("reservas","Reservas",esPro()?`${resHoy} para hoy`:"Agenda y aforo")+tilePro("cartaqr","Carta con QR","Menú y autopedido"))+
+        grupo("Ventas","ventas",4, tile("tpv","TPV · Tickets","Cobrar en la barra")+tile("clientes","Clientes","Habituales y datos"))+
+        grupo("Compras","compras",5, tile("gastos","Gastos","Compras y tickets de proveedor")+tile("proveedores","Proveedores","Tu agenda")+tile("pagos","Pagos","Pagos a proveedores"))+
+        grupo("Catálogo y datos","datos",6, tile("productos","Artículos","Carta y stock")+tile("promociones","Promociones","Descuentos y happy hour")+tile("informes","Informes","Ventas y libros")+tile("ajustes","Ajustes","Empresa y usuarios"));
+      const estreno=!inicioVisto && !onboarding;
+      view(`<div class="${estreno?"estreno":""}">${onboarding?greet+onb:pulso+`<div class="vivo">${sala}${resv}${pedido}</div>`+bannerMes(vMes,vPrev)}${menu}</div>`);
+      if(estreno){ inicioVisto=true; const el=document.getElementById("hoyVal");
+        if(el && vh.importe && !matchMedia("(prefers-reduced-motion: reduce)").matches) inicioContar(el,vh.importe); }
+      // La sala cambia sola mientras se mira: se refresca cada medio minuto, solo con el panel a la vista.
+      if(!inicioReloj) inicioReloj=setInterval(()=>{ if(vista==="inicio" && token && !document.hidden && !document.activeElement?.closest?.("#view")) vInicio(true).catch(()=>{}); },30000);
     }
     async function onbCargarEjemplo(){
       try{ toast("Cargando ejemplo…","ok");
@@ -2169,7 +2264,9 @@
         // Empresa aislada: reutiliza «Bar de ejemplo» si ya existe; si no, la crea.
         let lista=await api("/empresas").catch(()=>[]);
         let emp=lista.find(e=>e.razonSocial==="Bar de ejemplo");
-        if(!emp){ emp=await api("/empresas",{method:"POST",body:JSON.stringify({razonSocial:"Bar de ejemplo",nif:"44112233G",calle:"Calle Mayor 8",codigoPostal:"41001",poblacion:"Sevilla",provincia:"Sevilla"})}); }
+        // NIF ficticio distinto en cada cuenta: dos empresas no pueden compartirlo.
+        const num=10000000+Math.floor(Math.random()*89999999), nifEjemplo=num+"TRWAGMYFPDXBNJZSQVHLCKE"[num%23];
+        if(!emp){ emp=await api("/empresas",{method:"POST",body:JSON.stringify({razonSocial:"Bar de ejemplo",nif:nifEjemplo,calle:"Calle Mayor 8",codigoPostal:"41001",poblacion:"Sevilla",provincia:"Sevilla"})}); }
         const sel=await api("/empresas/"+emp.id+"/seleccionar",{method:"POST"}); token=sel.token; empresa=emp;
         // Idempotente: si el bar de ejemplo ya tiene mesas, solo cambiamos a él.
         if((await api("/mesas").catch(()=>[])).length){ toast("Ya tenías un bar de ejemplo: entrando…","ok"); arrancar(); return; }
@@ -2198,6 +2295,9 @@
           if(mesaId) c.mesaId=mesaId;
           await api("/reservas",{method:"POST",body:JSON.stringify(c)}).catch(()=>{});
         }
+        // Ventas de los últimos días, para que el panel y los informes enseñen algo.
+        for(let i=6;i>=0;i--){ const f=new Date(); f.setDate(f.getDate()-i); const k=[9,6,7,8,11,16,18][(f.getDay()+6)%7];
+          await api("/tickets",{method:"POST",body:JSON.stringify({fechaEmision:fechaLocal(f),lineas:[["Caña",k*2],["Tortilla",Math.ceil(k/2)],["Croquetas",Math.ceil(k/3)],["Café",k]].map(([n,c])=>({productoId:prod[n],cantidad:i?c:Math.ceil(c/3)}))})}).catch(()=>{}); }
         // Una comanda abierta.
         const com=await api("/comandas",{method:"POST",body:JSON.stringify({mesaId:mesa["Mesa 1"],notas:"sin gluten"})}).catch(()=>null);
         if(com) for(const [n,cant] of [["Caña",2],["Tortilla",1],["Croquetas",1]])

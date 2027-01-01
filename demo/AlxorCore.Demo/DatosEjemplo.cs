@@ -52,7 +52,49 @@ internal static class DatosEjemplo
             mesas = (await LlamarAsync(http, HttpMethod.Get, "/mesas"))!.AsArray();
         }
 
+        await VentasDeLaSemanaAsync(http);
         await ReservasDeHoyAsync(http, mesas);
+    }
+
+    /// <summary>Si los días anteriores no tienen ventas, pone unas de ejemplo para que el panel y los informes enseñen algo.</summary>
+    private static async Task VentasDeLaSemanaAsync(HttpClient http)
+    {
+        static string Dia(DateTime d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var hoy = DateTime.Today;
+        var previas = await LlamarAsync(http, HttpMethod.Get, $"/informes/ventas?desde={Dia(hoy.AddDays(-6))}&hasta={Dia(hoy.AddDays(-1))}");
+        if (previas!["tickets"]!.GetValue<int>() > 0)
+        {
+            return;
+        }
+
+        var productos = (await LlamarAsync(http, HttpMethod.Get, "/productos"))!.AsArray();
+        int[] rondasPorDia = [18, 9, 6, 7, 8, 11, 16]; // de domingo a sábado
+        for (var atras = 6; atras >= 0; atras--)
+        {
+            var fecha = hoy.AddDays(-atras);
+            var rondas = atras == 0 ? 2 : rondasPorDia[(int)fecha.DayOfWeek];
+            foreach (var (nombres, cantidades) in new[]
+            {
+                (new[] { "Caña", "Tortilla", "Croquetas" }, new[] { rondas * 2, (rondas + 1) / 2, (rondas + 2) / 3 }),
+                (new[] { "Café", "Vino tinto", "Patatas bravas" }, new[] { rondas, (rondas + 1) / 2, (rondas + 3) / 4 }),
+            })
+            {
+                var lineas = new JsonArray();
+                for (var i = 0; i < nombres.Length; i++)
+                {
+                    // Puede que en la demo se haya cambiado la carta: se usa lo que quede de la de ejemplo.
+                    if (productos.FirstOrDefault(p => p!["nombre"]!.GetValue<string>() == nombres[i]) is { } producto)
+                    {
+                        lineas.Add((JsonNode)new JsonObject { ["productoId"] = Id(producto), ["cantidad"] = cantidades[i] });
+                    }
+                }
+
+                if (lineas.Count > 0)
+                {
+                    await LlamarAsync(http, HttpMethod.Post, "/tickets", new JsonObject { ["fechaEmision"] = Dia(fecha), ["lineas"] = lineas });
+                }
+            }
+        }
     }
 
     private static async Task MontarBarAsync(HttpClient http)
