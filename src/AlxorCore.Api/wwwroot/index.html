@@ -182,6 +182,16 @@
     .panel + .panel { margin-top: 18px; }
     .panel-head { display:flex; align-items:center; justify-content:space-between; padding: 16px 20px; border-bottom: 1px solid var(--line); }
     .panel-head h2 { font-size: 15px; margin:0; letter-spacing:-.01em; }
+    .panel-head > div { flex-wrap: wrap; }
+    .panel-body { padding: 18px 20px 20px; }
+    .panel-body > table { width: calc(100% + 40px); max-width: none; margin: 0 -20px; }   /* las tablas van de borde a borde */
+    .panel-body > table:first-child { margin-top: -18px; }
+    .panel-body > table:last-child { margin-bottom: -20px; }
+    .mesa { padding: 16px; }
+    .panel + .mesa, .mesa + .mesa { margin-top: 0; }
+    .barra-imprimir { position:fixed; left:14px; right:14px; bottom:14px; z-index:70; max-width:460px; margin:0 auto; display:flex; align-items:center; gap:10px;
+      background: var(--side); color:#eef4f0; border-radius:14px; padding:12px 14px; box-shadow: 0 14px 34px rgba(20,60,45,.35); }
+    .barra-imprimir span { flex:1; min-width:0; }
     table { width:100%; border-collapse: collapse; }
     th, td { text-align:left; padding: 13px 20px; font-size: 13.5px; }
     th { color: var(--muted); font-weight:600; font-size: 11.5px; text-transform:uppercase; letter-spacing:.03em; border-bottom:1px solid var(--line); }
@@ -319,7 +329,11 @@
       .company .chip { white-space:nowrap; }
       .company .chip .cname { max-width: 34vw; }
     }
-    @media (max-width: 520px) { .kpis { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) {
+      .kpis { grid-template-columns: 1fr; }
+      .company .chip .cname { display: none; }        /* deja sitio al título de la sección */
+      .company .avatar:not(.mini) { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -448,7 +462,8 @@
       if (!r.ok){
         // Sesión caducada: volvemos al login en vez de dejar errores sueltos.
         if (r.status===401 && token){ salir(); }
-        let m=""; try{m=(await r.json()).title||""}catch{}; throw new Error(m||("HTTP "+r.status));
+        let m="",codigo=""; try{ const j=await r.json(); m=j.title||""; codigo=j.codigo||""; }catch{}
+        throw Object.assign(new Error(m||("HTTP "+r.status)),{codigo});
       }
       const ct = r.headers.get("content-type")||""; return ct.includes("json") ? r.json() : r.text();
     }
@@ -456,6 +471,18 @@
     // --- Sesión recordada: el camarero entra una vez y sigue dentro al reabrir la app ---
     function guardarSesion(){ try{ localStorage.setItem("bq_sesion", JSON.stringify({ token, empresa, usuario })); }catch{} }
     function borrarSesion(){ try{ localStorage.removeItem("bq_sesion"); }catch{} }
+    // El token dura un día como mucho: se renueva solo mientras la app está abierta, para que no caduque
+    // en mitad del servicio. Un fallo de red se ignora (se reintenta); un 401 ya lleva al login desde api().
+    const RENOVAR_CADA=30*60*1000; let ultimaRenovacion=0;
+    async function renovarSesion(){
+      if(!token||!empresa||window.__BQ_NO_RESTORE||Date.now()-ultimaRenovacion<RENOVAR_CADA) return;
+      const id=empresa.id; ultimaRenovacion=Date.now();
+      try{ const s=await api("/empresas/"+id+"/seleccionar",{method:"POST"});
+        if(token&&empresa&&empresa.id===id){ token=s.token; guardarSesion(); } }
+      catch{ ultimaRenovacion=0; }
+    }
+    setInterval(renovarSesion,60000);
+    document.addEventListener("visibilitychange",()=>{ if(!document.hidden) renovarSesion(); });
     function salir(){
       token=null; empresa=null; usuario=null; borrarSesion();
       cerrarModal();
@@ -489,7 +516,7 @@
     }
     async function activarEmpresa(emp){
       const sel=await api("/empresas/"+emp.id+"/seleccionar",{method:"POST"});
-      token=sel.token; empresa=emp; guardarSesion(); arrancar();
+      token=sel.token; empresa=emp; ultimaRenovacion=Date.now(); guardarSesion(); arrancar();
     }
     async function modalEmpresas(){
       const lista=await api("/empresas");
@@ -573,7 +600,7 @@
       ({inicio:vInicio,presupuestos:vPresupuestos,facturas:vFacturas,tpv:vTpv,recurrentes:vRecurrentes,clientes:vClientes,productos:vProductos,promociones:vPromos,hosteleria:vHosteleria,plano:vPlano,reservas:vReservas,cartaqr:vCartaQr,gastos:vGastos,proveedores:vProveedores,cobros:vCobros,remesas:vRemesa,pagos:vPagos,conciliacion:vConciliacion,informes:vInformes,ajustes:vAjustes}[k])();
     }
     const view = h => document.getElementById("view").innerHTML=h;
-    const panel = (t,c,a="") => `<div class="panel">${(t||a)?`<div class="panel-head">${t?`<h2>${t}</h2>`:'<span></span>'}${a}</div>`:''}${c}</div>`;
+    const panel = (t,c,a="") => `<div class="panel">${(t||a)?`<div class="panel-head">${t?`<h2>${t}</h2>`:'<span></span>'}${a}</div>`:''}<div class="panel-body">${c}</div></div>`;
     const vacio = (ico,titulo,texto,accion="") => `<div class="empty"><div class="big">${ICON[ico]}</div><h3>${titulo}</h3><p>${texto}</p><div style="margin-top:16px">${accion}</div></div>`;
     const kIcon = { fact:'<svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M9 13h6M9 17h6"/></svg>', cobro:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 12h6"/></svg>', gasto:'<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>', pago:'<svg viewBox="0 0 24 24"><path d="M4 7h16v10H4z"/><path d="M4 11h16"/></svg>' };
 
@@ -989,7 +1016,7 @@
     }
     function tpvPintarUltimo(){ const el=document.getElementById("tpvUltimo"); if(!el)return;
       if(!tpvUltimoTicket){ el.innerHTML=""; return; }
-      el.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--accent-soft);border-radius:12px;padding:10px 14px;margin-bottom:14px"><span>Último ticket: <strong class="mono">${tpvUltimoTicket.numero}</strong> · ${eur(tpvUltimoTicket.total)} <span class="muted">(${tpvUltimoTicket.metodo})</span></span><button class="btn small ghost" onclick="abrirPdf('${tpvUltimoTicket.id}',true)">🖨️ Imprimir ticket</button></div>`; }
+      el.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--accent-soft);border-radius:12px;padding:10px 14px;margin-bottom:14px"><span>Último ticket: <strong class="mono">${tpvUltimoTicket.numero}</strong> · ${eur(tpvUltimoTicket.total)} <span class="muted">(${tpvUltimoTicket.metodo})</span></span><button class="btn small ghost" onclick="imprimirTicket('${tpvUltimoTicket.id}')">🖨️ Imprimir ticket</button></div>`; }
     function tpvSinCamara(){ toast("Tu navegador no permite escáner de cámara aquí. Usa un lector USB o el buscador.","err"); }
     function tpvBuscarKey(e){ if(e.key!=="Enter")return; const q=e.target.value.trim(); if(!q)return;
       const p=tpvProductos.find(x=>x.referencia&&x.referencia.toLowerCase()===q.toLowerCase());
@@ -1099,13 +1126,56 @@
         if(!r.ok) throw new Error("No se pudo generar el XML");
         const u=URL.createObjectURL(await r.blob()); window.open(u,"_blank"); setTimeout(()=>URL.revokeObjectURL(u),60000);
       }catch(e){ toast(e.message,"err"); } }
-    async function abrirPdf(id, imprimir){ try{
-        const r=await fetch(`/facturas/${id}/pdf`,{headers:{Authorization:"Bearer "+token}});
-        if(!r.ok) throw new Error("No se pudo generar el PDF");
-        const u=URL.createObjectURL(await r.blob()); const w=window.open(u,"_blank");
-        if(imprimir&&w){ w.addEventListener("load",()=>{ try{ w.focus(); w.print(); }catch{} }); }
-        setTimeout(()=>URL.revokeObjectURL(u),60000);
+    async function pdfFactura(id){
+      const r=await fetch(`/facturas/${id}/pdf`,{headers:{Authorization:"Bearer "+token}});
+      if(!r.ok) throw new Error("No se pudo generar el PDF");
+      return r.blob();
+    }
+    async function abrirPdf(id){ try{
+        const u=URL.createObjectURL(await pdfFactura(id)); window.open(u,"_blank"); setTimeout(()=>URL.revokeObjectURL(u),60000);
       }catch(e){ toast(e.message,"err"); } }
+    // --- Impresión: la impresora de red solo la alcanza un servidor instalado en el local. Si el servidor
+    // no tiene impresora (app en la nube), imprime este dispositivo con su propio diálogo de impresión.
+    async function imprimirTicket(facturaId){
+      try{ await api("/facturas/"+facturaId+"/imprimir",{method:"POST"}); toast("🖨️ Ticket enviado a la impresora","ok"); }
+      catch(e){
+        if(e.codigo!=="impresora.no_configurada"){ toast(e.message,"err"); return; }
+        try{ imprimirEnDispositivo(await pdfFactura(facturaId),"Ticket listo"); }catch(e2){ toast(e2.message,"err"); }
+      }
+    }
+    function imprimirEnDispositivo(blob,texto){
+      const url=URL.createObjectURL(blob);
+      // En móvil y tablet el navegador no imprime un documento incrustado: se abre aparte, con un toque.
+      const sinVisorPdf=blob.type==="application/pdf"&&navigator.pdfViewerEnabled===false;
+      if(sinVisorPdf||window.matchMedia("(pointer: coarse)").matches){ barraImprimir(url,texto); return; }
+      document.getElementById("marcoImprimir")?.remove();
+      const m=document.createElement("iframe"); m.id="marcoImprimir";
+      m.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+      const espera=setTimeout(()=>barraImprimir(url,texto),5000);   // si no llega a cargar, que quede a un toque
+      m.onload=()=>{ clearTimeout(espera); try{ m.contentWindow.focus(); m.contentWindow.print(); }catch{ barraImprimir(url,texto); } };
+      m.src=url; document.body.appendChild(m);
+    }
+    function barraImprimir(url,texto){
+      document.getElementById("barraImprimir")?.remove();
+      const b=document.createElement("div"); b.id="barraImprimir"; b.className="barra-imprimir";
+      b.innerHTML=`<span>${esc(texto)}</span><button class="btn small">🖨️ Abrir e imprimir</button><button class="btn small ghost" aria-label="Cerrar">✕</button>`;
+      const [abrirla,cerrar]=b.querySelectorAll("button");
+      abrirla.onclick=()=>{ window.open(url,"_blank"); b.remove(); }; cerrar.onclick=()=>b.remove();
+      document.body.appendChild(b);
+    }
+    const imprimirMarcado=()=>{ try{ return localStorage.getItem("bq_imprimir")!=="no"; }catch{ return true; } };
+    function recordarImprimir(si){ try{ localStorage.setItem("bq_imprimir",si?"si":"no"); }catch{} }
+    function cuentaHtml(c,mesa){
+      const fila=(a,b,f="")=>`<tr style="${f}"><td>${a}</td><td style="text-align:right;white-space:nowrap">${b}</td></tr>`;
+      const lineas=c.lineas.filter(l=>Number(l.cantidadPendienteCobro)>0).map(l=>{ const q=Number(l.cantidadPendienteCobro);
+        return fila(`${numCant(q)} × ${esc(l.descripcion)}`,eur(Number(l.total)*q/Number(l.cantidad))); }).join("");
+      return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Cuenta</title><style>@page{size:80mm auto;margin:4mm}
+        body{font:13px/1.4 system-ui,sans-serif;max-width:72mm;margin:0 auto;text-align:center}table{width:100%;border-collapse:collapse;text-align:left;border-top:1px dashed #000;margin-top:8px}td{padding:2px 0;vertical-align:top}</style></head><body>
+        <strong style="font-size:17px">${esc(empresa?.razonSocial||"")}</strong><br>CUENTA${mesa?` · ${esc(mesa)}`:""}<br>${new Date().toLocaleString("es-ES",{dateStyle:"short",timeStyle:"short"})}
+        <table>${lineas}</table><table>${fila("TOTAL",eur(c.totalPendienteCobro),"font-size:18px;font-weight:700")}</table>
+        <p>IVA incluido<br>Documento sin valor fiscal. No es una factura.</p>
+        <script>if(top===self) window.onload=()=>print();<\/script></body></html>`;
+    }
     async function tpvEscanear(){ if(!('BarcodeDetector' in window)){ tpvSinCamara(); return; }
       try{ tpvStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
         const v=document.getElementById("tpvVideo"); v.srcObject=tpvStream; await v.play();
@@ -1173,7 +1243,7 @@
         const libre=!m.ocupada;
         const estado=libre?'<span class="pill ok">Libre</span>':`<span class="pill wait">Ocupada · ${eur(m.totalComandaAbierta)}</span>`;
         const accion=libre?`<button class="btn small" onclick="hosAbrir('${m.id}')">Abrir comanda</button>`:`<button class="btn small" onclick="hosVerComanda('${m.comandaAbiertaId}')">Ver cuenta →</button>`;
-        return `<div class="panel" style="margin:0"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><strong style="font-size:15px">${m.nombre}</strong><br><small class="muted">${m.zona||"—"} · ${m.capacidad||0} pax</small></div>${estado}</div>
+        return `<div class="panel mesa" style="margin:0"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><strong style="font-size:15px">${m.nombre}</strong><br><small class="muted">${m.zona||"—"} · ${m.capacidad||0} pax</small></div>${estado}</div>
           <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn small ghost" onclick="hosEditarMesa('${m.id}')">Editar</button>${esPro()?`<button class="btn small ghost" onclick="hosQrMesa('${m.id}','${(m.nombre||"").replace(/'/g,"")}')">📱 QR</button>`:""}${accion}</div></div>`;
       };
       const grid=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px">${mesas.map(card).join("")}</div>`;
@@ -1400,7 +1470,13 @@
       hosEncolar(()=>api(`/comandas/${id}/lineas/${lineaId}/nota`,{method:"PUT",body:JSON.stringify({nota})}));
     }
     async function hosAnular(id){ try{ await api("/comandas/"+id+"/anular",{method:"POST"}); toast("Comanda anulada","ok"); vHosteleria();}catch(e){toast(e.message,"err");} }
-    async function hosCuenta(id){ try{ await hosCola; await api("/comandas/"+id+"/cuenta/imprimir",{method:"POST"}); toast("🧾 Cuenta impresa para la mesa","ok"); }catch(e){ toast(e.message,"err"); } }
+    async function hosCuenta(id){ try{ await hosCola;
+        try{ await api("/comandas/"+id+"/cuenta/imprimir",{method:"POST"}); toast("🧾 Cuenta impresa para la mesa","ok"); }
+        catch(e){ if(e.codigo!=="impresora.no_configurada") throw e;
+          const [c,mesas]=await Promise.all([api("/comandas/"+id),api("/mesas").catch(()=>[])]);
+          const mesa=(mesas.find(m=>m.id===c.mesaId)||{}).nombre||"";
+          imprimirEnDispositivo(new Blob([cuentaHtml(c,mesa)],{type:"text/html"}),"Cuenta lista"+(mesa?" · "+mesa:"")); }
+      }catch(e){ toast(e.message,"err"); } }
     function hosMesaMenu(id){
       abrir("Gestionar mesa",
         `<button class="btn small secondary" style="width:100%;margin-bottom:8px" onclick="hosModalMover('${id}')">↔ Mover a otra mesa</button>
@@ -1446,7 +1522,7 @@
          <div class="pp" id="cobroProp" style="display:none;text-align:right;margin:-6px 0 12px"></div>
          <div class="pay-seg">${seg("Efectivo")}${seg("Tarjeta")}${seg("Mixto")}${seg("Otro")}</div>
          <div id="cobroEfectivo"></div>
-         <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:500;cursor:pointer"><input id="hos_print" type="checkbox" style="width:auto" checked/> 🖨️ Imprimir ticket en la impresora</label>
+         <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:500;cursor:pointer"><input id="hos_print" type="checkbox" style="width:auto" ${imprimirMarcado()?"checked":""}/> 🖨️ Imprimir ticket</label>
          <p class="muted" style="font-size:12px;margin-top:10px">El descuento va en el ticket (recalcula base e IVA); la propina no. Se emite la factura simplificada, se descuenta el stock y la mesa queda libre.</p>`,
         async()=>{ const metodo=cobroMetodo; const imprimir=document.getElementById("hos_print").checked; const propina=cobroPropinaCent; const desc=cobroDescPct; await hosCola;
           const body={metodo,descuentoPorcentaje:desc,propina:propina/100};
@@ -1455,7 +1531,7 @@
           const cambio=metodo==="Efectivo" && cobroCent>=cobroTotalCent() ? (cobroCent-cobroTotalCent())/100 : 0;
           const extra=(desc>0?(" · dto "+desc+"%"):"")+(propina>0?(" · propina "+eur(propina/100)):"");
           toast((cambio>0?("Cobrado · cambio "+eur(cambio)):("Cobrado · ticket "+(c.numeroTicket||"")))+extra,"ok");
-          if(imprimir && c.facturaId){ try{ await api("/facturas/"+c.facturaId+"/imprimir",{method:"POST"}); toast("🖨️ Ticket enviado a la impresora","ok"); }catch(e){ toast(e.message,"err"); } }
+          recordarImprimir(imprimir); if(imprimir && c.facturaId) await imprimirTicket(c.facturaId);
           vHosteleria(); });
       const ok=document.getElementById("modalOk"); if(ok) ok.textContent="Cobrar";
       cobroPintarEfectivo();
@@ -1543,13 +1619,13 @@
          <div class="rep-list">${filas}</div>
          <div class="cobro-tot" style="margin-top:14px"><div class="lbl">Este ticket</div><div class="val" id="repTotal">${eur(0)}</div></div>
          <div class="pay-seg">${seg("Efectivo")}${seg("Tarjeta")}${seg("Otro")}</div>
-         <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:500;cursor:pointer"><input id="rep_print" type="checkbox" style="width:auto" checked/> 🖨️ Imprimir ticket</label>`,
+         <label style="display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:500;cursor:pointer"><input id="rep_print" type="checkbox" style="width:auto" ${imprimirMarcado()?"checked":""}/> 🖨️ Imprimir ticket</label>`,
         async()=>{
           const items=Object.entries(repartoSel).filter(([,q])=>q>0).map(([lineaId,cantidad])=>({lineaId,cantidad}));
           if(!items.length){ throw new Error("Selecciona al menos un artículo para cobrar."); }
           const imprimir=document.getElementById("rep_print").checked;
           const r=await api("/comandas/"+id+"/cobrar-parcial",{method:"POST",body:JSON.stringify({items,metodo:repartoMetodo})});
-          if(imprimir && r.facturaId){ try{ await api("/facturas/"+r.facturaId+"/imprimir",{method:"POST"}); }catch(e){ toast(e.message,"err"); } }
+          recordarImprimir(imprimir); if(imprimir && r.facturaId) await imprimirTicket(r.facturaId);
           if(r.cerrada){ toast("Cuenta saldada · ticket "+(r.numeroTicket||""),"ok"); vHosteleria(); }
           else { hosComanda=r.comanda; toast("Ticket "+(r.numeroTicket||"")+" · quedan "+eur(r.comanda.totalPendienteCobro),"ok"); hosRepartir(id); }
         });

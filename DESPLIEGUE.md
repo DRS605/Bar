@@ -25,9 +25,12 @@ curl -fsSL https://get.docker.com | sh
 git clone https://github.com/DRS605/bar.git
 cd bar
 cp .env.ejemplo .env
-nano .env         # pon tu DOMINIO, una contraseña de base de datos y una clave JWT
+nano .env         # DOMINIO, contraseña de base de datos, clave JWT y correo SMTP
 ```
 Para generar una clave JWT aleatoria: `openssl rand -base64 48`.
+
+Rellena también el **correo SMTP** (`SMTP_HOST`, `SMTP_USUARIO`, `SMTP_CLAVE`, `SMTP_REMITENTE`). Sin él la
+app funciona, pero nadie puede recuperar su contraseña ni llegan invitaciones, facturas o avisos de reservas.
 
 ## 5. Arranca
 ```bash
@@ -46,6 +49,15 @@ Comprobar que está vivo: `https://TU-DOMINIO/salud` debe responder `{"estado":"
 4. En **Barra/Salón**, botón **«📱 QR»** de cada mesa → **imprime el QR** y pégalo en la mesa.
    Los clientes escanean, ven la carta en su idioma y **piden desde el móvil**; el pedido te llega
    a Barra/Salón para **confirmarlo**.
+
+### Impresora de tickets
+El servidor está en internet y no llega a la impresora del bar, así que imprime **el dispositivo de la
+barra**: instala la térmica en ese ordenador (papel de 80 mm) y ponla como predeterminada. Al cobrar se abre
+el diálogo de impresión. En tablet o móvil sale un botón «Abrir e imprimir». Pruébalo en el local antes de
+empezar a cobrar. La comanda de cocina no sale en papel en este modo: usa la pantalla de cocina.
+
+### Antes de dar acceso a un cliente
+Completa los campos entre [corchetes] de `src/AlxorCore.Api/wwwroot/privacidad.html` y `terminos.html`.
 
 ## 7. Copias de seguridad (recomendado)
 Copia diaria de la base de datos (añádelo al `crontab -e`):

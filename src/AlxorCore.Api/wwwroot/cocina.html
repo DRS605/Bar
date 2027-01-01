@@ -41,7 +41,16 @@
 <main id="tablero"><div class="vacio">Cargando…</div></main>
 <script>
   let token = null;
-  try{ const s = JSON.parse(localStorage.getItem("bq_sesion")||"null"); token = s && s.token; }catch{}
+  function leerSesion(){ try{ const s = JSON.parse(localStorage.getItem("bq_sesion")||"null"); token = s && s.token; return s; }catch{ return null; } }
+  leerSesion();
+  // La pantalla de cocina está abierta todo el día: renueva la sesión para que no caduque en pleno servicio.
+  async function renovarSesion(){
+    const s = leerSesion(); if(!(s && s.token && s.empresa)) return;
+    try{ const n = await api("/empresas/"+s.empresa.id+"/seleccionar",{method:"POST"});
+      const ahora = leerSesion(); if(ahora && ahora.empresa && ahora.empresa.id===s.empresa.id){ token = n.token; localStorage.setItem("bq_sesion", JSON.stringify(Object.assign(ahora,{token}))); }
+    }catch{}
+  }
+  setInterval(renovarSesion, 30*60*1000);
   let zona = "";
   const main = document.getElementById("tablero");
   const esc = s => String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");

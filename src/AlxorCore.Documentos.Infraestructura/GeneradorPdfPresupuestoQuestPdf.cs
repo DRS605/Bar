@@ -94,7 +94,7 @@ internal sealed class GeneradorPdfPresupuestoQuestPdf : IGeneradorPdfPresupuesto
 
                 pagina.Footer().AlignCenter().Text(texto =>
                 {
-                    texto.Span("ALXOR Core · ").FontColor(Colors.Grey.Medium);
+                    texto.Span("Bar Query · ").FontColor(Colors.Grey.Medium);
                     texto.Span(emisor.RazonSocial).FontColor(Colors.Grey.Medium);
                 });
             });

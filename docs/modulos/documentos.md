@@ -25,7 +25,8 @@ térmicas de barra (papel de 80 mm ≈ 48 columnas): cabecera del local, líneas
 destacado, pie y corte de papel. El texto usa la página de códigos **858** (Europa occidental, con «€»)
 y así se lo indica a la impresora (`ESC t 19`).
 
-Cuando la factura tiene **huella VeriFactu**, el ticket imprime además la leyenda **«VERI\*FACTU»**, el
+Cuando la factura tiene **huella VeriFactu** y la **remisión a la AEAT está configurada** (sección
+`VeriFactu` activa y con certificado), el ticket imprime además la leyenda **«VERI\*FACTU»**, el
 **QR de cotejo** de la AEAT (misma URL que el PDF) y el inicio de la huella —requisito del ticket que se
 entrega al cliente—. El QR se **rasteriza** con `QrEscPos` a una imagen `GS v 0`, compatible con
 cualquier térmica (no depende del soporte nativo de QR de la impresora).
@@ -38,6 +39,14 @@ cualquier térmica (no depende del soporte nativo de QR de la impresora).
   (400) para que la operación siga siendo legible. El puerto `IImpresoraTickets` no cambia.
 
 Desde el TPV de mesa, la casilla **«Imprimir ticket»** del cobro envía el ticket tras cobrar.
+
+Si el servidor no tiene impresora (lo normal en la nube, que no alcanza la red del local), la app **imprime
+desde el propio dispositivo** con su diálogo de impresión: en ordenador directamente y en móvil o tablet con
+el botón «Abrir e imprimir». Requiere que la impresora esté instalada en ese dispositivo. Ojo: la sección
+`Impresora` es única por servidor; no la configures en un servidor compartido por varios bares.
+
+Sin remisión a la AEAT configurada, ni el ticket ni el PDF llevan la leyenda «VERI\*FACTU» ni el QR: la sede
+no reconocería esas facturas. La huella se sigue calculando y guardando.
 
 ## API
 
@@ -63,7 +72,7 @@ Desde el TPV de mesa, la casilla **«Imprimir ticket»** del cobro envía el tic
   tipo de contenido del adjunto según su extensión, y el caso sin adjunto); `GeneradorTicketEscPos`
   (inicialización `ESC @`, selección de página de códigos, corte final, presencia de local, número,
   líneas, «TOTAL» y «€»; y el bloque **VeriFactu** —leyenda, QR `GS v 0` y huella— presente con huella y
-  ausente sin ella); `QrEscPos` (bloque ráster `GS v 0` con el tamaño declarado);
+  remisión activa, y ausente si falta cualquiera de las dos); `QrEscPos` (bloque ráster `GS v 0` con el tamaño declarado);
   `GeneradorComandaCocinaEscPos` (mesa, artículos con cantidad y **sin precios**, corte);
   `GeneradorCuentaEscPos` (local, «CUENTA», mesa, líneas **con importes**, «TOTAL», «€», y el aviso
   **«Documento sin valor fiscal / No es una factura»**, con `ESC @`…corte y página de códigos 858).

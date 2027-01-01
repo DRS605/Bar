@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using AlxorCore.Documentos.Aplicacion;
 using AlxorCore.Facturacion.Aplicacion;
 using AlxorCore.Facturacion.Dominio;
@@ -13,6 +14,10 @@ namespace AlxorCore.Documentos.Infraestructura;
 /// <summary>Genera el PDF de una factura con QuestPDF. Diseño limpio y sobrio (español).</summary>
 internal sealed class GeneradorPdfFacturaQuestPdf : IGeneradorPdfFactura
 {
+    private readonly OpcionesLeyendaVerifactu _leyenda;
+
+    public GeneradorPdfFacturaQuestPdf(IOptions<OpcionesLeyendaVerifactu> leyenda) => _leyenda = leyenda.Value;
+
     public byte[] Generar(FacturaDto factura, EmpresaDto emisor)
     {
         ArgumentNullException.ThrowIfNull(factura);
@@ -24,10 +29,10 @@ internal sealed class GeneradorPdfFacturaQuestPdf : IGeneradorPdfFactura
             : GenerarFacturaA4(factura, emisor);
     }
 
-    /// <summary>Genera el PNG del QR de cotejo VeriFactu, o null si la factura aún no tiene huella.</summary>
-    private static byte[]? GenerarQr(FacturaDto factura, EmpresaDto emisor)
+    /// <summary>Genera el PNG del QR de cotejo VeriFactu, o null si no se remite a la AEAT o la factura aún no tiene huella.</summary>
+    private byte[]? GenerarQr(FacturaDto factura, EmpresaDto emisor)
     {
-        if (string.IsNullOrEmpty(factura.Huella))
+        if (!_leyenda.Mostrar || string.IsNullOrEmpty(factura.Huella))
         {
             return null;
         }
@@ -38,7 +43,7 @@ internal sealed class GeneradorPdfFacturaQuestPdf : IGeneradorPdfFactura
         return new PngByteQRCode(datos).GetGraphic(12);
     }
 
-    private static byte[] GenerarFacturaA4(FacturaDto factura, EmpresaDto emisor)
+    private byte[] GenerarFacturaA4(FacturaDto factura, EmpresaDto emisor)
     {
         var documento = Document.Create(contenedor =>
         {
@@ -140,7 +145,7 @@ internal sealed class GeneradorPdfFacturaQuestPdf : IGeneradorPdfFactura
 
                 pagina.Footer().AlignCenter().Text(texto =>
                 {
-                    texto.Span("ALXOR Core · ").FontColor(Colors.Grey.Medium);
+                    texto.Span("Bar Query · ").FontColor(Colors.Grey.Medium);
                     texto.Span(emisor.RazonSocial).FontColor(Colors.Grey.Medium);
                 });
             });
@@ -150,7 +155,7 @@ internal sealed class GeneradorPdfFacturaQuestPdf : IGeneradorPdfFactura
     }
 
     /// <summary>Genera el PDF de un ticket (factura simplificada) en formato rollo de 80 mm.</summary>
-    private static byte[] GenerarTicket(FacturaDto factura, EmpresaDto emisor)
+    private byte[] GenerarTicket(FacturaDto factura, EmpresaDto emisor)
     {
         var documento = Document.Create(contenedor =>
         {
@@ -204,7 +209,7 @@ internal sealed class GeneradorPdfFacturaQuestPdf : IGeneradorPdfFactura
 
                     col.Item().PaddingVertical(4).LineHorizontal(0.5f).LineColor(Colors.Grey.Medium);
                     col.Item().AlignCenter().Text("¡Gracias por su compra!").Bold();
-                    col.Item().AlignCenter().PaddingTop(4).Text("ALXOR Core").FontSize(7).FontColor(Colors.Grey.Medium);
+                    col.Item().AlignCenter().PaddingTop(4).Text("Bar Query").FontSize(7).FontColor(Colors.Grey.Medium);
                 });
             });
         });

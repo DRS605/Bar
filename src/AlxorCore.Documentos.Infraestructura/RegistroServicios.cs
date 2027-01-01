@@ -18,6 +18,7 @@ public static class RegistroServicios
         // Licencia Community de QuestPDF (gratuita para facturación de pequeño volumen).
         QuestPDF.Settings.License = LicenseType.Community;
 
+        servicios.AddOptions<OpcionesLeyendaVerifactu>().Bind(configuracion.GetSection(OpcionesLeyendaVerifactu.Seccion));
         servicios.AddScoped<IGeneradorPdfFactura, GeneradorPdfFacturaQuestPdf>();
         servicios.AddScoped<IGeneradorPdfPresupuesto, GeneradorPdfPresupuestoQuestPdf>();
 

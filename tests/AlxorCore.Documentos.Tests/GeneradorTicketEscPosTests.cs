@@ -1,9 +1,11 @@
 using System.Text;
+using AlxorCore.Documentos.Infraestructura;
 using AlxorCore.Documentos.Infraestructura.Impresion;
 using AlxorCore.Facturacion.Aplicacion;
 using AlxorCore.Organizacion.Aplicacion.Modelos;
 using AlxorCore.Organizacion.Dominio;
 using FluentAssertions;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace AlxorCore.Documentos.Tests;
@@ -34,7 +36,10 @@ public class GeneradorTicketEscPosTests
 
     private static FacturaDto FacturaConHuella() => Factura() with { Huella = HuellaEjemplo };
 
-    private readonly byte[] _ticket = new GeneradorTicketEscPos().Generar(Factura(), Empresa());
+    private static GeneradorTicketEscPos Generador(bool remiteAeat = false) =>
+        new(Options.Create(new OpcionesLeyendaVerifactu { Activo = remiteAeat, CertificadoRuta = remiteAeat ? "certificado.pfx" : null }));
+
+    private readonly byte[] _ticket = Generador().Generar(Factura(), Empresa());
 
     [Fact]
     public void Empieza_inicializando_la_impresora_y_selecciona_pagina_de_codigos()
@@ -71,15 +76,24 @@ public class GeneradorTicketEscPosTests
     }
 
     [Fact]
-    public void Con_huella_imprime_leyenda_verifactu_y_qr()
+    public void Con_huella_y_remision_activa_imprime_leyenda_verifactu_y_qr()
     {
-        var ticket = new GeneradorTicketEscPos().Generar(FacturaConHuella(), Empresa());
+        var ticket = Generador(remiteAeat: true).Generar(FacturaConHuella(), Empresa());
         var texto = Cp858.GetString(ticket);
 
         texto.Should().Contain("VERI*FACTU");
         texto.Should().Contain("Huella: " + HuellaEjemplo[..16]);
         BytesContienen(ticket, new byte[] { 0x1D, 0x76, 0x30 }).Should().BeTrue(); // imagen ráster del QR (GS v 0)
         ticket.TakeLast(4).Should().Equal(new byte[] { 0x1D, 0x56, 0x42, 0x00 });   // sigue cortando al final
+    }
+
+    [Fact]
+    public void Con_huella_pero_sin_remision_no_promete_verificacion_en_la_aeat()
+    {
+        var ticket = Generador().Generar(FacturaConHuella(), Empresa());
+
+        Cp858.GetString(ticket).Should().NotContain("VERI*FACTU").And.NotContain("AEAT");
+        BytesContienen(ticket, new byte[] { 0x1D, 0x76, 0x30 }).Should().BeFalse();
     }
 
     [Fact]

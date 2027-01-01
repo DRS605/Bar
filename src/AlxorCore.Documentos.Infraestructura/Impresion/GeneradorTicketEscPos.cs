@@ -4,6 +4,7 @@ using AlxorCore.Documentos.Aplicacion;
 using AlxorCore.Facturacion.Aplicacion;
 using AlxorCore.Facturacion.Dominio;
 using AlxorCore.Organizacion.Aplicacion.Modelos;
+using Microsoft.Extensions.Options;
 
 namespace AlxorCore.Documentos.Infraestructura.Impresion;
 
@@ -33,6 +34,10 @@ internal sealed class GeneradorTicketEscPos : IGeneradorTicketEscPos
     private static readonly byte[] TamanoDoble = { 0x1D, 0x21, 0x11 };           // GS ! doble alto+ancho
     private static readonly byte[] TamanoNormal = { 0x1D, 0x21, 0x00 };
     private static readonly byte[] CortarPapel = { 0x1D, 0x56, 0x42, 0x00 };     // GS V B: avanza y corta
+
+    private readonly OpcionesLeyendaVerifactu _leyenda;
+
+    public GeneradorTicketEscPos(IOptions<OpcionesLeyendaVerifactu> leyenda) => _leyenda = leyenda.Value;
 
     public byte[] Generar(FacturaDto factura, EmpresaDto emisor)
     {
@@ -75,8 +80,8 @@ internal sealed class GeneradorTicketEscPos : IGeneradorTicketEscPos
         Linea(IzqDer("TOTAL", Eur(factura.Total), Ancho / 2));
         Bytes(TamanoNormal); Bytes(NegritaOff);
 
-        // VeriFactu: leyenda + QR de cotejo de la AEAT (obligatorio en el ticket cuando hay registro).
-        if (!string.IsNullOrEmpty(factura.Huella))
+        // VeriFactu: leyenda + QR de cotejo de la AEAT (solo cuando los registros se remiten).
+        if (_leyenda.Mostrar && !string.IsNullOrEmpty(factura.Huella))
         {
             Linea();
             Bytes(AlinearCentro);

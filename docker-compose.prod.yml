@@ -38,6 +38,16 @@ services:
       ConnectionStrings__AlxorCore: "Host=postgres;Port=5432;Database=alxor;Username=postgres;Password=${POSTGRES_PASSWORD}"
       # Secreto para firmar los tokens (mínimo 32 caracteres). Pon uno largo y aleatorio en .env.
       Jwt__ClaveSecreta: ${JWT_CLAVE:?define JWT_CLAVE en .env (mínimo 32 caracteres)}
+      # Un día de sesión: la app la renueva sola mientras está abierta, así no corta a mitad de servicio.
+      Jwt__MinutosExpiracion: "1440"
+      # Correo (recuperar contraseña, invitaciones, facturas y avisos de reservas). Sin SMTP_HOST no se envía nada.
+      Correo__Host: ${SMTP_HOST:-}
+      Correo__Puerto: ${SMTP_PUERTO:-587}
+      Correo__Usuario: ${SMTP_USUARIO:-}
+      Correo__Clave: ${SMTP_CLAVE:-}
+      Correo__Remitente: ${SMTP_REMITENTE:-no-responder@localhost}
+      Correo__RemitenteNombre: Bar Query
+      Correo__BaseUrl: https://${DOMINIO}
     expose:
       - "8080"
 
