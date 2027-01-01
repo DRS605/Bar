@@ -21,7 +21,7 @@ public static class EndpointsDocumentos
 
         rutas.MapGet("/facturas/{id:guid}/pdf", PdfAsync)
             .WithTags("Documentos").WithSummary("Descarga el PDF de una factura.")
-            .RequierePermiso(Permisos.FacturaLeer);
+            .RequierePermiso(Permisos.FacturaLeer, Permisos.HosteleriaGestionar);
 
         rutas.MapPost("/facturas/{id:guid}/enviar", EnviarAsync)
             .WithTags("Documentos").WithSummary("Envía la factura por correo con el PDF adjunto.")
@@ -29,11 +29,11 @@ public static class EndpointsDocumentos
 
         rutas.MapGet("/facturas/{id:guid}/ticket.escpos", TicketEscPosAsync)
             .WithTags("Documentos").WithSummary("Descarga el ticket de la factura en formato ESC/POS (impresora térmica).")
-            .RequierePermiso(Permisos.FacturaLeer);
+            .RequierePermiso(Permisos.FacturaLeer, Permisos.HosteleriaGestionar);
 
         rutas.MapPost("/facturas/{id:guid}/imprimir", ImprimirAsync)
             .WithTags("Documentos").WithSummary("Imprime el ticket de la factura en la impresora térmica configurada.")
-            .RequierePermiso(Permisos.FacturaLeer);
+            .RequierePermiso(Permisos.FacturaLeer, Permisos.HosteleriaGestionar);
 
         rutas.MapGet("/presupuestos/{id:guid}/pdf", PdfPresupuestoAsync)
             .WithTags("Documentos").WithSummary("Descarga el PDF de un presupuesto.")

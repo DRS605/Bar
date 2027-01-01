@@ -36,6 +36,10 @@ public static class EndpointsCarta
             .WithSummary("Código QR (SVG) que enlaza a la carta pública del local.")
             .AllowAnonymous();
 
+        carta.MapGet("/{empresaId:guid}/enlace", (Guid empresaId, HttpContext http) => Results.Ok(new { url = UrlCarta(empresaId, http) }))
+            .WithSummary("Enlace a la carta pública, el mismo que lleva el QR.")
+            .AllowAnonymous();
+
         carta.MapPost("/{empresaId:guid}/mesa/{mesaId:guid}/pedido", PedirAsync)
             .WithSummary("El cliente envía un pedido desde la mesa (requiere el token del QR de la mesa).")
             .AllowAnonymous();
@@ -129,9 +133,11 @@ public static class EndpointsCarta
         return Results.Ok(new CartaPublicaDto(empresa.RazonSocial, Autopedido.CodigoDe(idi), cfg.Tema, categorias, menu.Activo ? menu : null));
     }
 
+    private static string UrlCarta(Guid empresaId, HttpContext http) => $"{DireccionLocal.Base(http.Request)}/carta.html?e={empresaId}";
+
     private static IResult Qr(Guid empresaId, HttpContext http)
     {
-        var url = $"{http.Request.Scheme}://{http.Request.Host}/carta.html?e={empresaId}";
+        var url = UrlCarta(empresaId, http);
         using var generador = new QRCodeGenerator();
         var datos = generador.CreateQrCode(url, QRCodeGenerator.ECCLevel.M);
         var svg = new SvgQRCode(datos).GetGraphic(6);

@@ -202,6 +202,7 @@
       .tiles { grid-template-columns:1fr 1fr; gap:10px; } .tile { flex-direction:column; align-items:flex-start; gap:10px; padding:14px; }
       .tile .tileic { width:40px; height:40px; } }
 
+    .mvqr { display:inline-block; background:#fff; border:1px solid var(--line); border-radius:16px; padding:12px; } .mvqr svg { display:block; width:min(260px,62vw); height:auto; }
     .greet { margin-bottom: 22px; }
     .greet h1 { font-family: var(--display); font-weight:600; font-size: 26px; letter-spacing:-.01em; margin: 0 0 4px; }
     .greet p { color: var(--muted); margin: 0; }
@@ -526,12 +527,55 @@
       const r = await fetch(API+path, Object.assign({}, opts, { headers:h }));
       if (!r.ok){
         // Sesión caducada: volvemos al login en vez de dejar errores sueltos.
-        if (r.status===401 && token){ salir(); }
+        if (r.status===401 && token){
+          // Un móvil emparejado pide otra sesión con su clave; si lo han retirado, vuelve a la entrada.
+          if (claveMovil() && !opts.reintento && await sesionMovil()) return api(path,{...opts,reintento:true});
+          if (token) salir();
+        }
         let m="",codigo=""; try{ const j=await r.json(); m=j.title||""; codigo=j.codigo||""; }catch{}
         throw Object.assign(new Error(m||("HTTP "+r.status)),{codigo});
       }
       const ct = r.headers.get("content-type")||""; return ct.includes("json") ? r.json() : r.text();
     }
+
+    // --- Permisos del token: la pantalla solo enseña lo que el servidor va a dejar hacer ---
+    let _tokenLeido=null,_permisos=[];
+    function puede(p){ if(token!==_tokenLeido){ _tokenLeido=token; _permisos=[];
+        try{ const t=JSON.parse(atob(token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))); _permisos=[].concat(t.permiso||[]); }catch{} }
+      return _permisos.includes(p); }
+    const esGestion=()=>puede("informe.leer");   // todos los roles menos Camarero
+
+    // --- Móvil emparejado: entra con su propia clave, sin correo ni contraseña ---
+    const claveMovil=()=>{ try{ return localStorage.getItem("bq_movil"); }catch{ return null; } };
+    function olvidarMovil(){ try{ localStorage.removeItem("bq_movil"); }catch{} }
+    function usarSesionMovil(s){ token=s.token; empresa=s.empresa; usuario={id:s.dispositivoId,nombre:s.nombre}; ultimaRenovacion=Date.now(); guardarSesion(); }
+    // true: sesión nueva · false: ya no está emparejado · excepción: no hay conexión
+    async function sesionMovil(){
+      const r=await fetch(API+"/dispositivos/sesion",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({clave:claveMovil()})});
+      if(r.ok){ usarSesionMovil(await r.json()); return true; }
+      if(r.status!==401) throw new Error("No se ha podido abrir la sesión. Inténtalo otra vez.");
+      const j=await r.json().catch(()=>({})); olvidarMovil(); salir();
+      document.getElementById("loginError").textContent=j.title||"Este móvil ya no está emparejado.";
+      return false;
+    }
+    async function entrarMovil(){
+      const err=document.getElementById("loginError"); err.textContent="Entrando…";
+      try{ if(await sesionMovil()){ err.textContent=""; await arrancar(); } }
+      catch{ err.innerHTML='No llego al local. Comprueba que estás en el wifi del bar y <a href="#" onclick="entrarMovil();return false" style="color:var(--accent);font-weight:650">vuelve a intentarlo</a>.'; }
+    }
+    // El QR abre «/#emparejar=código»: se pide el nombre y el aparato queda dentro.
+    function emparejarDesdeEnlace(){
+      const m=/^#emparejar=([\w-]+)$/.exec(location.hash); if(!m) return false;
+      abrir("Emparejar este móvil",`<p class="muted" style="margin:0 0 12px">Escribe tu nombre. Saldrá en las comandas que tomes.</p>
+        <label>Tu nombre</label><input id="mv_nombre" maxlength="60" autocomplete="given-name" placeholder="Lucía"/>`,
+        async()=>{ const d=await api("/dispositivos/emparejar",{method:"POST",body:JSON.stringify({codigo:m[1],nombre:val("mv_nombre")})});
+          try{ localStorage.setItem("bq_movil",d.clave); if(localStorage.getItem("bq_movil")!==d.clave) throw 0; }
+          catch{ toast("Este navegador no guarda datos (¿modo privado?). Tendrás que emparejarlo cada vez.","err"); }
+          history.replaceState(null,"","/"); usarSesionMovil(d.sesion); await arrancar(); toast("¡Listo, "+d.sesion.nombre+"! Ya puedes tomar comandas.","ok"); });
+      document.getElementById("modalOk").textContent="Entrar";
+      return true;
+    }
+    window.addEventListener("hashchange",emparejarDesdeEnlace);
 
     // --- Sesión recordada: el camarero entra una vez y sigue dentro al reabrir la app ---
     function guardarSesion(){ try{ localStorage.setItem("bq_sesion", JSON.stringify({ token, empresa, usuario })); }catch{} }
@@ -542,7 +586,8 @@
     async function renovarSesion(){
       if(!token||!empresa||window.__BQ_NO_RESTORE||Date.now()-ultimaRenovacion<RENOVAR_CADA) return;
       const id=empresa.id; ultimaRenovacion=Date.now();
-      try{ const s=await api("/empresas/"+id+"/seleccionar",{method:"POST"});
+      try{ if(claveMovil()){ await sesionMovil(); return; }
+        const s=await api("/empresas/"+id+"/seleccionar",{method:"POST"});
         if(token&&empresa&&empresa.id===id){ token=s.token; guardarSesion(); } }
       catch{ ultimaRenovacion=0; }
     }
@@ -558,10 +603,13 @@
     async function restaurarSesion(){
       if(window.__BQ_NO_RESTORE) return;                                  // la demo gestiona su propio acceso
       if(_params.get("restablecer")||_params.get("verificar")) return;    // flujos de enlace por correo
+      if(emparejarDesdeEnlace()) return;
+      if(claveMovil()){ await entrarMovil(); return; }
       let s=null; try{ s=JSON.parse(localStorage.getItem("bq_sesion")||"null"); }catch{}
       if(!(s&&s.token&&s.empresa)) return;
       token=s.token; empresa=s.empresa; usuario=s.usuario;
-      try{ await api("/empresas"); arrancar(); }   // token aún válido → entramos directos
+      // Token aún válido → entramos directos, con los permisos del rol al día.
+      try{ const n=await api("/empresas/"+empresa.id+"/seleccionar",{method:"POST"}); token=n.token; ultimaRenovacion=Date.now(); guardarSesion(); arrancar(); }
       catch{ salir(); }                            // caducado → a login
     }
 
@@ -570,7 +618,7 @@
       const err=document.getElementById("loginError"); err.textContent="";
       try {
         const login=await api("/auth/login",{method:"POST",body:JSON.stringify({email,contrasena:pass})});
-        token=login.token; usuario=login.usuario;
+        olvidarMovil(); token=login.token; usuario=login.usuario;
         const empresas=await api("/empresas");
         if(!empresas.length){
           err.innerHTML='Aún no tienes ninguna empresa. <a href="#" onclick="modalNuevaEmpresa();return false" style="color:var(--accent);font-weight:650">Crea la primera →</a>';
@@ -584,6 +632,8 @@
       token=sel.token; empresa=emp; ultimaRenovacion=Date.now(); guardarSesion(); arrancar();
     }
     async function modalEmpresas(){
+      if(claveMovil()){ abrir("Móvil de "+esc(usuario.nombre),`<p style="margin:0 0 14px;line-height:1.5">Este móvil está emparejado con <strong>${esc(empresa.razonSocial)}</strong>. Si lo desvinculas, necesitarás otro código para volver a entrar.</p>
+          <button class="btn small secondary" onclick="if(confirm('¿Desvincular este móvil?')){ olvidarMovil(); salir(); }">Desvincular este móvil</button>`,null); return; }
       const lista=await api("/empresas");
       const filas=lista.map(e=>{ const act=e.id===empresa.id;
         return `<div style="display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;${act?'background:var(--accent-soft)':'cursor:pointer'}" ${act?'':`onclick="cambiarEmpresa('${e.id}')"`}>
@@ -692,9 +742,9 @@
       if(!refresco) view('<div class="muted">Cargando…</div>');
       const now=new Date(), y=now.getFullYear(), m=now.getMonth(), dnum=now.getDate();
       const finPrev=new Date(y,m,0).getDate();
-      const ventas=(a,b)=>api(`/informes/ventas?desde=${fechaLocal(a)}&hasta=${fechaLocal(b)}`).catch(()=>null);
+      const ventas=(a,b)=>!esGestion()?null:api(`/informes/ventas?desde=${fechaLocal(a)}&hasta=${fechaLocal(b)}`).catch(()=>null);
       // Sin permiso de informes (camarero) estas llamadas fallan y el panel se muestra sin importes de venta.
-      const [d,mesas,reservas,prods,vMes,vPrev,v7]=await Promise.all([api("/informes/dashboard").catch(()=>null),api("/mesas").catch(()=>[]),api("/reservas").catch(()=>[]),api("/productos").catch(()=>[]),
+      const [d,mesas,reservas,prods,vMes,vPrev,v7]=await Promise.all([esGestion()?api("/informes/dashboard").catch(()=>null):null,api("/mesas").catch(()=>[]),api("/reservas").catch(()=>[]),api("/productos").catch(()=>[]),
         ventas(new Date(y,m,1),now),ventas(new Date(y,m-1,1),new Date(y,m-1,Math.min(dnum,finPrev))),ventas(new Date(y,m,dnum-6),now)]);
       if(vista!=="inicio") return;
       const fecha=now.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"});
@@ -703,7 +753,7 @@
       const ocup=mesas.filter(m=>m.ocupada).length;
       const hoy=hoyLocal();
       const deHoy=reservas.filter(r=>fechaLocal(new Date(r.fechaHora))===hoy && (r.estado==="Pendiente"||r.estado==="Confirmada")), resHoy=deHoy.length;
-      const sinCarta=!prods.length, sinMesas=!mesas.length, onboarding=sinCarta||sinMesas;
+      const sinCarta=!prods.length, sinMesas=!mesas.length, onboarding=(sinCarta||sinMesas)&&esGestion();
       const greet=`<div class="lgreet"><span class="eyebrow"><span class="dot"></span>${fecha.charAt(0).toUpperCase()+fecha.slice(1)}</span><h1>${saludo}, ${nombre}</h1><p>Vamos a poner en marcha <strong>${esc(empresa.razonSocial)}</strong>.</p></div>`;
       // Siete días seguidos: a cada día de la semana le toca exactamente una fecha.
       const dias=v7?Array.from({length:7},(_,i)=>{ const f=new Date(y,m,dnum-6+i), x=v7.porDiaSemana.find(z=>z.diaSemana===(f.getDay()||7));
@@ -718,7 +768,7 @@
         ${v7?`<div class="sem"><small>Ventas de los últimos 7 días</small><div class="cols">${dias.map((x,i)=>`<div class="col${i===6?" hoyc":""}" title="${eur(x.importe)} · ${x.tickets} tickets"><div class="caja"><em>${x.importe?corto(x.importe):"–"}</em><i style="--i:${i};height:${(x.importe/maxDia*82).toFixed(1)}%"></i></div><span>${x.nombre}</span></div>`).join("")}</div></div>`:""}
         ${d?`<div class="mesn"><button onclick="ir('informes')">Ventas del mes<b>${eur(d.facturadoMes)}</b></button><button onclick="ir('gastos')">Gastos del mes<b>${eur(d.gastadoMes)}</b></button>${vMes?.tickets?`<button onclick="ir('informes')">Ticket medio<b>${eur(vMes.ticketMedio)}</b></button>`:""}${esPro()?"":`<button onclick="ir('ajustes')">Tu plan<b>Essential</b></button>`}</div>`:""}</div>`;
       const seccion=(i,titulo,k,enlace,html)=>`<section style="--i:${i}"><h2>${titulo}<button onclick="ir('${k}')">${enlace}</button></h2>${html}</section>`;
-      const sala=seccion(0,ocup?`Sala: ${ocup} de ${mesas.length} ocupadas`:"Sala: todo libre","plano","Ver plano",
+      const sala=seccion(0,ocup?`Sala: ${ocup} de ${mesas.length} ocupadas`:"Sala: todo libre",esGestion()?"plano":"hosteleria",esGestion()?"Ver plano":"Ver salón",
         `<div class="mchips">${mesas.map(x=>`<button class="mchip${x.ocupada?" oc":""}" onclick="inicioMesa(${x.ocupada&&x.comandaAbiertaId?`'${x.comandaAbiertaId}'`:""})">${esc(x.nombre)}<b>${x.ocupada?eur(x.totalComandaAbierta):"Libre"}</b></button>`).join("")}</div>`);
       const prox=deHoy.filter(r=>new Date(r.fechaHoraFin)>now).sort((a,b)=>new Date(a.fechaHora)-new Date(b.fechaHora));
       const resv=!esPro()?"":seccion(1,"Próximas reservas","reservas","Ver agenda",prox.length
@@ -743,8 +793,9 @@
         ? tile(k,titulo,hint)
         : `<button class="tile" onclick="planUpsell()" title="Incluida en el plan Pro" style="position:relative;opacity:.9"><span class="tileic">${ICON[k]}</span><span class="tiletx"><b>${titulo}</b><small>${hint}</small></span><span class="pill" style="position:absolute;top:10px;right:10px;background:var(--copper);color:#fff">Pro</span></button>`;
       const grupo=(label,clase,i,html)=>`<div class="mgrupo g-${clase}" style="--i:${i}"><div class="catlabel">${label}</div><div class="tiles">${html}</div></div>`;
-      const menu=
-        grupo("Sala","sala",3, tile("hosteleria","Barra / Salón",`${ocup} de ${mesas.length} mesas ocupadas`)+tile("plano","Plano del local","Croquis y zonas")+tilePro("reservas","Reservas",esPro()?`${resHoy} para hoy`:"Agenda y aforo")+tilePro("cartaqr","Carta con QR","Menú y autopedido"))+
+      const menu=!esGestion()
+        ? grupo("Sala","sala",3, tile("hosteleria","Barra / Salón",`${ocup} de ${mesas.length} mesas ocupadas`)+(esPro()?tile("reservas","Reservas",`${resHoy} para hoy`):"")+tile("tpv","TPV · Tickets","Cobrar en la barra"))
+        : grupo("Sala","sala",3, tile("hosteleria","Barra / Salón",`${ocup} de ${mesas.length} mesas ocupadas`)+tile("plano","Plano del local","Croquis y zonas")+tilePro("reservas","Reservas",esPro()?`${resHoy} para hoy`:"Agenda y aforo")+tilePro("cartaqr","Carta con QR","Menú y autopedido"))+
         grupo("Ventas","ventas",4, tile("tpv","TPV · Tickets","Cobrar en la barra")+tile("clientes","Clientes","Habituales y datos"))+
         grupo("Compras","compras",5, tile("gastos","Gastos","Compras y tickets de proveedor")+tile("proveedores","Proveedores","Tu agenda")+tile("pagos","Pagos","Pagos a proveedores"))+
         grupo("Catálogo y datos","datos",6, tile("productos","Artículos","Carta y stock")+tile("promociones","Promociones","Descuentos y happy hour")+tile("informes","Informes","Ventas y libros")+tile("ajustes","Ajustes","Empresa y usuarios"));
@@ -766,7 +817,10 @@
       }catch(e){ toast(e.message,"err"); }
     }
 
+    // Para abrirla aquí vale la dirección de esta página; para repartirla, la que da el servidor: si el
+    // programa está en este ordenador, «localhost» no le serviría a ningún móvil.
     function cartaUrlPublica(){ return `${location.origin}/carta.html?e=${empresa.id}`; }
+    const cartaEnlace=()=>api(`/carta/${empresa.id}/enlace`).then(e=>e.url).catch(cartaUrlPublica);
     const ALER_ES = { Gluten:"Gluten", Crustaceos:"Crustáceos", Huevos:"Huevos", Pescado:"Pescado", Cacahuetes:"Cacahuetes", Soja:"Soja", Lacteos:"Lácteos", FrutosCascara:"Frutos de cáscara", Apio:"Apio", Mostaza:"Mostaza", Sesamo:"Sésamo", Sulfitos:"Sulfitos", Altramuces:"Altramuces", Moluscos:"Moluscos" };
     // Paletas de los temas de carta (para las muestras del selector; el aspecto real está en carta.html).
     const TEMAS_CARTA = [
@@ -781,7 +835,7 @@
     async function vCartaQr(){
       if(!esPro()){ return planGate("Carta con QR y autopedido","Tus clientes escanean el QR de su mesa, ven la carta en su idioma con fotos y alérgenos, y piden desde el móvil. Tú confirmas cada pedido y te llega a la cuenta."); }
       view('<div class="muted">Cargando…</div>');
-      const url=cartaUrlPublica(), qr=`/carta/${empresa.id}/qr.svg`;
+      const url=await cartaEnlace(), qr=`/carta/${empresa.id}/qr.svg`;
       try{ const [prods,trads,fichas,cfg,menu]=await Promise.all([api("/productos").catch(()=>[]),cartaCargarTrads(),api("/carta/fichas").catch(()=>[]),api("/carta/configuracion").catch(()=>({tema:"verde"})),api("/carta/menu-dia").catch(()=>null)]);
         cartaProds=prods; cartaTrads=trads; cartaFichas={}; for(const f of fichas) cartaFichas[f.productoId]=f; cartaTema=(cfg&&cfg.tema)||"verde"; cartaFotoV=Date.now();
         cartaMenu=menu||{precio:0,activo:false,incluye:"",secciones:[]};
@@ -955,7 +1009,7 @@
     }
     function cartaCopiar(){ const i=document.getElementById("cartaUrl"); if(!i)return; i.select(); try{ document.execCommand("copy"); toast("Enlace copiado","ok"); }catch{ toast("Copia el enlace a mano","err"); } }
     function cartaCartel(){
-      const url=cartaUrlPublica(), qr=`${location.origin}/carta/${empresa.id}/qr.svg`;
+      const url=document.getElementById("cartaUrl")?.value||cartaUrlPublica(), qr=`${location.origin}/carta/${empresa.id}/qr.svg`;
       const nom=(empresa.razonSocial||"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
       const w=window.open("","_blank"); if(!w){ toast("Permite las ventanas emergentes para imprimir","err"); return; }
       w.document.write(`<!doctype html><meta charset=utf-8><title>Carta · ${nom}</title><style>body{font-family:Georgia,'Times New Roman',serif;text-align:center;margin:0;padding:52px 24px;color:#17251e}h1{font-size:36px;margin:0 0 6px}.s{color:#5f7168;font-size:17px;margin-bottom:30px;font-family:sans-serif}img{width:340px;height:340px}.c{font-size:23px;font-weight:700;margin-top:24px;font-family:sans-serif}.u{color:#5f7168;font-size:12px;margin-top:8px;word-break:break-all;font-family:sans-serif}</style><h1>${nom}</h1><div class="s">Nuestra carta</div><img src="${qr}"><div class="c">📷 Escanea y mira la carta</div><div class="u">${url}</div>`);
@@ -1100,7 +1154,7 @@
       const scanBtn = soporta
         ? `<button class="btn small" onclick="tpvEscanear()" id="tpvScanBtn">📷 Escanear con cámara</button>`
         : `<button class="btn small secondary" onclick="tpvSinCamara()">📷 Escáner de cámara</button>`;
-      const izq=`<div class="panel"><div class="panel-head"><h2>Punto de venta</h2><div style="display:flex;gap:8px">${scanBtn}<button class="btn small ghost" onclick="modalCierreCaja()">🧾 Cierre de caja</button></div></div>
+      const izq=`<div class="panel"><div class="panel-head"><h2>Punto de venta</h2><div style="display:flex;gap:8px">${scanBtn}${esGestion()?`<button class="btn small ghost" onclick="modalCierreCaja()">🧾 Cierre de caja</button>`:""}</div></div>
         <div style="padding:16px 18px">
           <div id="tpvUltimo"></div>
           <div id="tpvVideoWrap"><video id="tpvVideo" playsinline muted></video><div class="scanline"></div><div class="scanhint">Apunta al código de barras del artículo · <a href="#" onclick="tpvParar();return false" style="color:#7fe3f7">detener</a></div></div>
@@ -1335,14 +1389,14 @@
       view('<div class="muted">Cargando…</div>');
       const [mesas,prods]=await Promise.all([api("/mesas"),api("/productos").catch(()=>[])]);
       hosProductos=prods;
-      const nueva=`<div style="display:flex;gap:8px"><a class="btn small ghost" href="/cocina.html" target="_blank" title="Abrir la pantalla de cocina">👨‍🍳 Cocina</a><button class="btn small ghost" onclick="modalCierreCaja()">🧾 Cierre de caja</button><button class="btn small" onclick="hosNuevaMesa()">+ Nueva mesa</button></div>`;
-      if(!mesas.length){ view(panel("",vacio("hosteleria","Sin mesas todavía","Crea las mesas y la barra de tu local para empezar a tomar comandas.",`<button class="btn small" onclick="hosNuevaMesa()">+ Nueva mesa</button>`))); return; }
+      const nueva=`<div style="display:flex;gap:8px"><a class="btn small ghost" href="/cocina.html" target="_blank" title="Abrir la pantalla de cocina">👨‍🍳 Cocina</a>${esGestion()?`<button class="btn small ghost" onclick="modalCierreCaja()">🧾 Cierre de caja</button><button class="btn small" onclick="hosNuevaMesa()">+ Nueva mesa</button>`:""}</div>`;
+      if(!mesas.length){ view(panel("",vacio("hosteleria","Sin mesas todavía",esGestion()?"Crea las mesas y la barra de tu local para empezar a tomar comandas.":"Pide al encargado que cree las mesas del local.",esGestion()?`<button class="btn small" onclick="hosNuevaMesa()">+ Nueva mesa</button>`:""))); return; }
       const card=m=>{
         const libre=!m.ocupada;
         const estado=libre?'<span class="pill ok">Libre</span>':`<span class="pill wait">Ocupada · ${eur(m.totalComandaAbierta)}</span>`;
         const accion=libre?`<button class="btn small" onclick="hosAbrir('${m.id}')">Abrir comanda</button>`:`<button class="btn small" onclick="hosVerComanda('${m.comandaAbiertaId}')">Ver cuenta →</button>`;
         return `<div class="panel mesa" style="margin:0"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><strong style="font-size:15px">${m.nombre}</strong><br><small class="muted">${m.zona||"—"} · ${m.capacidad||0} pax</small></div>${estado}</div>
-          <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn small ghost" onclick="hosEditarMesa('${m.id}')">Editar</button>${esPro()?`<button class="btn small ghost" onclick="hosQrMesa('${m.id}','${(m.nombre||"").replace(/'/g,"")}')">📱 QR</button>`:""}${accion}</div></div>`;
+          <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">${esGestion()?`<button class="btn small ghost" onclick="hosEditarMesa('${m.id}')">Editar</button>`:""}${esPro()?`<button class="btn small ghost" onclick="hosQrMesa('${m.id}','${(m.nombre||"").replace(/'/g,"")}')">📱 QR</button>`:""}${accion}</div></div>`;
       };
       const grid=`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px">${mesas.map(card).join("")}</div>`;
       view(panel("Mesas y barra",`<div id="hosBanner"></div>`+grid,nueva));
@@ -1385,27 +1439,30 @@
     async function hosAceptarPedido(id){ try{ await api("/pedidos-web/"+id+"/aceptar",{method:"POST",body:"{}"}); toast("Pedido añadido a la cuenta","ok"); vHosteleria(); }catch(e){ toast(e.message,"err"); } }
     async function hosRechazarPedido(id){ try{ await api("/pedidos-web/"+id+"/rechazar",{method:"POST",body:"{}"}); toast("Pedido rechazado","ok"); hosBanner(); }catch(e){ toast(e.message,"err"); } }
     async function hosAtenderAviso(id){ try{ await api("/avisos/"+id+"/atender",{method:"POST",body:"{}"}); hosBanner(); }catch(e){ toast(e.message,"err"); } }
+    // El QR lleva el código secreto de la mesa: se pide con la sesión (un <img src> no la envía).
+    const qrMesaSvg=id=>api("/mesas/"+id+"/qr-carta.svg");
     async function hosQrMesa(id,nombre){
       try{
-        const link=await api("/mesas/"+id+"/carta-link");
+        const [link,qr]=await Promise.all([api("/mesas/"+id+"/carta-link"),qrMesaSvg(id)]);
         abrir("QR de autopedido · "+(nombre||"mesa"),
           `<p class="muted" style="margin-top:0;font-size:13px">Pega este QR en la mesa. El cliente lo escanea, ve la carta en su idioma y pide desde el móvil; el pedido te llega aquí para confirmarlo.</p>
-           <div style="text-align:center;margin:6px 0 12px"><img src="/mesas/${id}/qr-carta.svg" alt="QR" style="width:210px;height:210px;border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px"/></div>
+           <div style="text-align:center;margin:6px 0 12px"><div class="mvqr">${qr}</div></div>
            <label>Enlace</label><input id="qr_link" value="${esc(link.url)}" readonly onclick="this.select()"/>
            <div style="display:flex;gap:8px;margin-top:12px">
              <button class="btn small ghost" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('qr_link').value);toast('Enlace copiado','ok')">Copiar enlace</button>
              <button class="btn small ghost" onclick="hosImprimirQr('${id}','${(nombre||'').replace(/'/g,'')}')">Imprimir</button>
-             <button class="btn small secondary" onclick="hosRegenerarQr('${id}')">Regenerar</button>
+             ${esGestion()?`<button class="btn small secondary" onclick="hosRegenerarQr('${id}')">Regenerar</button>`:""}
            </div>`, null);
         const ok=document.getElementById("modalOk"); if(ok) ok.style.display="none";
       }catch(e){ toast(e.message,"err"); }
     }
-    function hosImprimirQr(id,nombre){
+    async function hosImprimirQr(id,nombre){
       const w=window.open("","_blank","width=420,height=560"); if(!w){ toast("Permite las ventanas emergentes para imprimir","err"); return; }
+      let qr; try{ qr=await qrMesaSvg(id); }catch(e){ w.close(); toast(e.message,"err"); return; }
       w.document.write(`<html><head><title>QR ${nombre}</title></head><body style="text-align:center;font-family:Georgia,serif;padding:30px">
         <h2>${esc(empresa?.razonSocial||"")}</h2><h3>${esc(nombre||"")}</h3>
         <p>Escanea para ver la carta y pedir</p>
-        <img src="/mesas/${id}/qr-carta.svg" style="width:320px;height:320px"/>
+        <style>svg{width:320px;height:320px}</style>${qr}
         <p style="color:#666;font-size:12px">Bar Query</p>
         <script>setTimeout(()=>{window.print();},400);<\/script></body></html>`);
       w.document.close();
@@ -1870,7 +1927,7 @@
         return b.join(" "); };
       const filas=reservas.map(r=>`<tr><td>${new Date(r.fechaHora).toLocaleString("es-ES",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</td><td><strong>${r.nombreCliente}</strong>${r.telefono?`<br><small class="muted">${r.telefono}</small>`:""}</td><td class="num">${r.comensales}</td><td>${r.mesaId?mesaNombre(r.mesaId):"—"}</td><td>${pill(r.estado)}</td><td class="right" style="white-space:nowrap">${acc(r)}</td></tr>`).join("");
       const cuerpo=reservas.length?`<table><thead><tr><th>Cuándo</th><th>Cliente</th><th class="num">Pax</th><th>Mesa</th><th>Estado</th><th></th></tr></thead><tbody>${filas}</tbody></table><p class="muted" style="font-size:12px;margin:12px 0 0">«Sentar» abre la comanda de la mesa asignada. Con 📅 descargas la reserva para tu calendario; con «Suscribir calendario» conectas Google, Apple u Outlook.</p>`:vacio("reservas","Sin reservas todavía","Anota la primera reserva y compártela con tu calendario.",`<button class="btn small" onclick="resNueva()">+ Nueva reserva</button>`);
-      const acciones=`<div style="display:flex;gap:8px"><button class="btn small ghost" onclick="vTurnos()">⏱ Turnos y horarios</button><button class="btn small ghost" onclick="resSuscribir()">📆 Suscribir calendario</button><button class="btn small" onclick="resNueva()">+ Nueva reserva</button></div>`;
+      const acciones=`<div style="display:flex;gap:8px">${esGestion()?`<button class="btn small ghost" onclick="vTurnos()">⏱ Turnos y horarios</button><button class="btn small ghost" onclick="resSuscribir()">📆 Suscribir calendario</button>`:""}<button class="btn small" onclick="resNueva()">+ Nueva reserva</button></div>`;
       view(panel("Reservas",cuerpo,acciones));
     }
     /* --- Turnos y horarios --- */
@@ -2199,12 +2256,14 @@
       const panelSeries=panel("Series de facturación",intro+cuerpo,`<button class="btn small" onclick="modalSerie()">+ Nueva serie</button>`);
       let panelUsuarios="";
       try{ panelUsuarios=await panelUsuariosHtml(); }catch(e){ panelUsuarios=""; }
+      let panelMoviles="";
+      try{ panelMoviles=await panelMovilesHtml(); }catch{}
       let panelAudit="";
       try{ panelAudit=await panelAuditoriaHtml(); }catch(e){ panelAudit=""; }
-      view(panelPlanHtml()+panelDispositivoHtml()+panelSeries+panelCobroHtml()+panelUsuarios+panelDemoHtml()+panelDatosHtml()+panelAudit);
+      view(panelPlanHtml()+panelDispositivoHtml()+panelMoviles+panelSeries+panelCobroHtml()+panelUsuarios+panelDemoHtml()+panelDatosHtml()+panelAudit);
     }
     // ---- Plan del local (Essential vs Pro) ----
-    const PLAN_PRO_FUNCS = ["Carta QR con autopedido multiidioma","Pedidos del cliente desde el móvil","Comandas a cocina / barra","Reservas con aforo y recordatorios"];
+    const PLAN_PRO_FUNCS = ["Móviles de los camareros, emparejados con un QR","Carta QR con autopedido multiidioma","Pedidos del cliente desde el móvil","Comandas a cocina / barra","Reservas con aforo y recordatorios"];
     const PLAN_BASE_FUNCS = ["Catálogo y carta","Mesas y comandas","Cobro con ticket (IVA incluido)","Cierre de caja e informes"];
     function planPrecio(p){ return p==="Pro"?"35 €":"12,95 €"; }
     function panelPlanHtml(){
@@ -2355,7 +2414,7 @@
       const intro='<p class="muted" style="margin:0 0 14px">Registro de quién hace qué y cuándo en la empresa (altas, cambios y bajas). Solo lectura, no se puede modificar.</p>';
       return panel("Actividad reciente",intro+`<table><thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th><th class="right">Resultado</th></tr></thead><tbody>${filas}</tbody></table>`);
     }
-    const ROLES=[["propietario","Propietario"],["usuario","Usuario"],["solo_lectura","Solo lectura"]];
+    const ROLES=[["propietario","Propietario"],["usuario","Usuario"],["camarero","Camarero"],["solo_lectura","Solo lectura"]];
     const rolNombre=c=>(ROLES.find(r=>r[0]===c)||[,c])[1];
     async function panelUsuariosHtml(){
       const ms=await api("/usuarios");
@@ -2368,9 +2427,35 @@
         const yo=m.esYo?' <span class="muted">(tú)</span>':'';
         return `<tr><td>${ini(m.nombre)}<strong>${m.nombre}</strong>${yo}</td><td class="muted">${m.email}</td><td>${sel}</td><td class="right">${est}</td><td class="right">${acc}</td></tr>`;}).join("");
       const cuerpo=`<table><thead><tr><th>Usuario</th><th>Correo</th><th>Rol</th><th class="right">Estado</th><th></th></tr></thead><tbody>${filas}</tbody></table>`;
-      const intro=`<p class="muted" style="margin:0 0 16px">Invita a tu equipo o a tu gestoría y asígnales un rol: <strong>Propietario</strong> (todo), <strong>Usuario</strong> (operativa diaria) o <strong>Solo lectura</strong> (consulta y exportación).</p>`;
+      const intro=`<p class="muted" style="margin:0 0 16px">Invita a tu equipo o a tu gestoría y asígnales un rol: <strong>Propietario</strong> (todo), <strong>Usuario</strong> (operativa diaria, con ventas y gastos), <strong>Camarero</strong> (sala, cobro y reservas; no ve las ventas) o <strong>Solo lectura</strong> (consulta y exportación).</p>`;
       return panel("Usuarios y permisos",intro+cuerpo,`<button class="btn small" onclick="modalInvitar()">+ Invitar usuario</button>`);
     }
+    // ---- Móviles del equipo ----
+    let moviles=[];
+    async function panelMovilesHtml(){
+      if(!puede("usuario.gestionar")) return "";
+      moviles=await api("/dispositivos");
+      const cuando=f=>new Date(f).toLocaleString("es-ES",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
+      const filas=moviles.map(m=>`<div class="fila"><span class="avatar mini">${esc(m.nombre.slice(0,1).toUpperCase())}</span><div><strong>${esc(m.nombre)}</strong><small>Última conexión: ${cuando(m.ultimoUsoEn)}</small></div><button class="btn small secondary" onclick="movilQuitar('${m.id}')">Quitar</button></div>`).join("");
+      return `<div style="margin-top:18px">${panel("Móviles del equipo",`<p class="muted" style="margin:0 0 16px;line-height:1.5">Cada camarero escanea un código y entra sin contraseña. Puede tomar comandas, cobrar y llevar las reservas, pero no ve las ventas ni los ajustes. Si alguien pierde el móvil o se va, quítalo y deja de funcionar al momento.</p>${filas||'<p class="muted" style="margin:0">Todavía no hay ningún móvil emparejado.</p>'}`,`<button class="btn small" onclick="movilEmparejar()">Emparejar móvil</button>`)}</div>`;
+    }
+    async function movilEmparejar(){
+      if(!esPro()){ planUpsell(); return; }
+      let c; try{ c=await api("/dispositivos/codigo",{method:"POST"}); }catch(e){ toast(e.message,"err"); return; }
+      const host=new URL(c.url).hostname, red=/^(10|192\.168|172\.(1[6-9]|2\d|3[01]))\./.test(host), solo=host==="localhost"||host.startsWith("127.");
+      abrir("Emparejar móvil",`<div id="mvEspera" style="text-align:center"><p style="margin:0 0 14px;line-height:1.5">Escanéalo con la cámara del móvil del camarero${red?", <strong>conectado al wifi del bar</strong>":""}.</p>
+          <div class="mvqr">${c.qr}</div>
+          ${solo?'<p style="color:var(--neg);margin:12px 0 0">Este ordenador no está conectado a ninguna red. Conéctalo al wifi y saca otro código.</p>':""}
+          <p class="muted" style="margin:12px 0 0;font-size:12.5px">Vale para un solo móvil y caduca a las ${new Date(c.expiraEn).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}.</p></div>`,null);
+      const mirar=async()=>{ const el=document.getElementById("mvEspera"); if(!el||!token) return;
+        const m=(await api("/dispositivos").catch(()=>[])).find(x=>x.id===c.id);
+        if(m&&el.isConnected){ cerrarModal(); toast(`El móvil de ${m.nombre} ya está dentro`,"ok"); if(vista==="ajustes") vAjustes(); return; }
+        if(new Date(c.expiraEn)<new Date()){ el.innerHTML='<p style="margin:0">El código ha caducado. Cierra esta ventana y saca otro.</p>'; return; }
+        setTimeout(mirar,2500); };
+      setTimeout(mirar,2500);
+    }
+    async function movilQuitar(id){ const m=moviles.find(x=>x.id===id); if(!m||!confirm(`¿Quitar el móvil de ${m.nombre}? Dejará de funcionar ahora mismo.`)) return;
+      try{ await api("/dispositivos/"+id+"/revocar",{method:"POST"}); toast("Móvil quitado","ok"); vAjustes(); }catch(e){ toast(e.message,"err"); } }
     function modalInvitar(){
       const roles=ROLES.map(r=>`<option value="${r[0]}"${r[0]==="usuario"?" selected":""}>${r[1]}</option>`).join("");
       abrir("Invitar usuario",`<p class="muted" style="margin:0 0 12px">Le enviaremos un enlace para que fije su contraseña y entre en tu empresa.</p>

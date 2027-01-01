@@ -6,8 +6,9 @@ public sealed record IdentidadUsuario(Guid Id, string Email, string Nombre, bool
 /// <summary>
 /// Alcance de empresa que se incrusta en el token cuando el usuario opera dentro de una empresa:
 /// la empresa activa, su rol y los permisos concedidos. Otros módulos lo usan para autorizar.
+/// <c>EsDispositivo</c> indica que quien opera es un móvil emparejado, no un usuario con cuenta.
 /// </summary>
-public sealed record AlcanceEmpresa(Guid EmpresaId, string RolCodigo, IReadOnlyCollection<string> Permisos);
+public sealed record AlcanceEmpresa(Guid EmpresaId, string RolCodigo, IReadOnlyCollection<string> Permisos, bool EsDispositivo = false);
 
 /// <summary>Token de acceso emitido para un usuario autenticado.</summary>
 public sealed record TokenAcceso(string Token, DateTimeOffset ExpiraEn);

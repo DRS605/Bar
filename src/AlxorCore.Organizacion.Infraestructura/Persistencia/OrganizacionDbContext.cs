@@ -8,7 +8,7 @@ namespace AlxorCore.Organizacion.Infraestructura.Persistencia;
 
 /// <summary>
 /// Contexto de persistencia del módulo Organización. <see cref="SerieNumeracion"/> es dato
-/// multiempresa (filtrado por empresa); <see cref="Empresa"/> y <see cref="Membresia"/> son las
+/// multiempresa (filtrado por empresa); <see cref="Empresa"/>, <see cref="Membresia"/> y <see cref="Dispositivo"/> son las
 /// tablas que definen el tenant y su acceso, por lo que no se filtran por empresa.
 /// </summary>
 public sealed class OrganizacionDbContext : DbContextEmpresaBase, AlxorCore.Organizacion.Aplicacion.Puertos.IUnidadDeTrabajoOrganizacion
@@ -26,6 +26,8 @@ public sealed class OrganizacionDbContext : DbContextEmpresaBase, AlxorCore.Orga
     public DbSet<Empresa> Empresas => Set<Empresa>();
 
     public DbSet<Membresia> Membresias => Set<Membresia>();
+
+    public DbSet<Dispositivo> Dispositivos => Set<Dispositivo>();
 
     public DbSet<SerieNumeracion> Series => Set<SerieNumeracion>();
 

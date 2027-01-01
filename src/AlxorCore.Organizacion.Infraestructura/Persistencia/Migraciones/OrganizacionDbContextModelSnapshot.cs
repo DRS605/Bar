@@ -23,6 +23,71 @@ namespace AlxorCore.Organizacion.Infraestructura.Persistencia.Migraciones
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("AlxorCore.Organizacion.Dominio.Dispositivo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ClaveHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("clave_hash");
+
+                    b.Property<DateTimeOffset>("CodigoExpira")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("codigo_expira");
+
+                    b.Property<string>("CodigoHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("codigo_hash");
+
+                    b.Property<DateTimeOffset>("CreadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("creado_en");
+
+                    b.Property<DateTimeOffset?>("EmparejadoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("emparejado_en");
+
+                    b.Property<Guid>("EmpresaId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("empresa_id");
+
+                    b.Property<string>("Estado")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("estado");
+
+                    b.Property<string>("Nombre")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("nombre");
+
+                    b.Property<DateTimeOffset?>("UltimoUsoEn")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ultimo_uso_en");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClaveHash")
+                        .IsUnique()
+                        .HasDatabaseName("ux_dispositivo_clave");
+
+                    b.HasIndex("CodigoHash")
+                        .IsUnique()
+                        .HasDatabaseName("ux_dispositivo_codigo");
+
+                    b.HasIndex("EmpresaId")
+                        .HasDatabaseName("ix_dispositivo_empresa");
+
+                    b.ToTable("dispositivo", "organizacion");
+                });
+
             modelBuilder.Entity("AlxorCore.Organizacion.Dominio.Empresa", b =>
                 {
                     b.Property<Guid>("Id")

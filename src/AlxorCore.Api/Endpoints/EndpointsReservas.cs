@@ -34,11 +34,11 @@ public static class EndpointsReservas
 
         reservas.MapGet("/agenda", ObtenerAgendaAsync)
             .WithSummary("Devuelve el enlace suscribible (iCal) de la agenda de la empresa.")
-            .RequierePermiso(Permisos.ReservaGestionar);
+            .RequierePermiso(Permisos.HosteleriaConfigurar);
 
         reservas.MapPost("/agenda/regenerar", RegenerarAgendaAsync)
             .WithSummary("Regenera el enlace de calendario (invalida el anterior).")
-            .RequierePermiso(Permisos.ReservaGestionar);
+            .RequierePermiso(Permisos.HosteleriaConfigurar);
 
         reservas.MapPost("", CrearAsync)
             .WithSummary("Crea una reserva.")
@@ -80,15 +80,15 @@ public static class EndpointsReservas
 
         turnos.MapPost("", CrearTurnoAsync)
             .WithSummary("Crea un turno de servicio.")
-            .RequierePermiso(Permisos.ReservaGestionar);
+            .RequierePermiso(Permisos.HosteleriaConfigurar);
 
         turnos.MapPut("/{id:guid}", ActualizarTurnoAsync)
             .WithSummary("Actualiza un turno.")
-            .RequierePermiso(Permisos.ReservaGestionar);
+            .RequierePermiso(Permisos.HosteleriaConfigurar);
 
         turnos.MapDelete("/{id:guid}", DesactivarTurnoAsync)
             .WithSummary("Retira (desactiva) un turno.")
-            .RequierePermiso(Permisos.ReservaGestionar);
+            .RequierePermiso(Permisos.HosteleriaConfigurar);
 
         // Feed público suscribible: la credencial es el token del enlace (sin sesión).
         rutas.MapGet("/agenda/{token}.ics", FeedAsync)
@@ -231,7 +231,7 @@ public static class EndpointsReservas
     private static object EnlaceAgenda(HttpContext http, string token)
     {
         var ruta = $"/agenda/{token}.ics";
-        var absoluta = $"{http.Request.Scheme}://{http.Request.Host}{ruta}";
+        var absoluta = $"{DireccionLocal.Base(http.Request)}{ruta}";
         return new { token, ruta, url = absoluta };
     }
 }

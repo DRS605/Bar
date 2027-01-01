@@ -11,4 +11,7 @@ public static class ClaimsAlxor
 
     /// <summary>Permiso concedido (puede aparecer varias veces, uno por permiso).</summary>
     public const string Permiso = "permiso";
+
+    /// <summary>Presente si el token es de un móvil emparejado y no de un usuario con cuenta.</summary>
+    public const string Dispositivo = "dispositivo";
 }

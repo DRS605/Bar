@@ -31,9 +31,16 @@ public class RolTests
         Rol.Usuario.Concede(Permisos.EmpresaAjustes).Should().BeFalse();
     }
 
+    [Fact]
+    public void Camarero_atiende_la_sala_y_nada_mas()
+    {
+        Rol.Camarero.PermisosConcedidos.Should().BeEquivalentTo(Permisos.HosteleriaGestionar, Permisos.ReservaGestionar);
+    }
+
     [Theory]
     [InlineData("propietario")]
     [InlineData("usuario")]
+    [InlineData("camarero")]
     [InlineData("solo_lectura")]
     public void PorCodigoRol_resuelve_roles_conocidos(string codigo)
     {

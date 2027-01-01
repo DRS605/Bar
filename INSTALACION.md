@@ -143,4 +143,6 @@ bar de ejemplo. Entra con `demo@barquery.local` / `Demo1234`.
 - **Obtenerlo:** en GitHub → *Actions* → «Demo para Windows» → último resultado → *Artifacts*. O constrúyelo con
   `bash demo/construir.sh` (queda en `demo/salida/`).
 - **Datos:** se guardan en `C:\ProgramData\BarQueryDemo`. Para empezar de cero, cierra la demo y borra esa carpeta.
+- **Entrar con el móvil:** en el ordenador, *Ajustes → Móviles del equipo → Emparejar móvil*, y escanea el QR con el
+  móvil conectado al mismo wifi. Si Windows pregunta por el cortafuegos, permite el acceso en redes privadas.
 - **Solo para enseñar la aplicación:** la cuenta es conocida y cualquiera en la misma wifi puede entrar.

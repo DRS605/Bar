@@ -4,7 +4,7 @@ namespace AlxorCore.Nucleo.Autorizacion;
 
 /// <summary>
 /// Rol de negocio dentro de una empresa. Un rol es un conjunto fijo de <see cref="Permisos"/>.
-/// El MVP define tres roles; la asignación de un rol a un usuario dentro de una empresa
+/// Hay cuatro roles; la asignación de un rol a un usuario dentro de una empresa
 /// (la membresía) pertenece al módulo Organización.
 /// </summary>
 public sealed class Rol
@@ -25,8 +25,17 @@ public sealed class Rol
             Permisos.GastoLeer, Permisos.GastoGestionar,
             Permisos.CobroRegistrar, Permisos.PagoRegistrar,
             Permisos.ClienteGestionar, Permisos.ProductoGestionar,
-            Permisos.HosteleriaGestionar, Permisos.ReservaGestionar,
+            Permisos.HosteleriaGestionar, Permisos.HosteleriaConfigurar, Permisos.ReservaGestionar,
             Permisos.InformeLeer, Permisos.DatosExportar,
+        });
+
+    /// <summary>Atiende la sala: comandas, cobro y reservas. No ve las ventas del local ni cambia la carta o las mesas.</summary>
+    public static readonly Rol Camarero = new(
+        "camarero",
+        "Camarero",
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            Permisos.HosteleriaGestionar, Permisos.ReservaGestionar,
         });
 
     /// <summary>Solo consulta y exportación (por ejemplo, la gestoría).</summary>
@@ -39,7 +48,7 @@ public sealed class Rol
         });
 
     private static readonly Dictionary<string, Rol> PorCodigo =
-        new[] { Propietario, Usuario, SoloLectura }.ToDictionary(r => r.Codigo, StringComparer.Ordinal);
+        new[] { Propietario, Usuario, Camarero, SoloLectura }.ToDictionary(r => r.Codigo, StringComparer.Ordinal);
 
     private Rol(string codigo, string nombre, IReadOnlySet<string> permisos)
     {

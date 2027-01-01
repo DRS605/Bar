@@ -14,7 +14,7 @@ identidad del **usuario** y el vocabulario de **roles y permisos** de la platafo
 - Consultar el perfil del usuario autenticado.
 - **Verificar el correo** con un token de un solo uso (enlace enviado al registrarse).
 - **Recuperar contraseña**: solicitar un enlace y restablecerla con un token con caducidad.
-- Definir el **catálogo de permisos** y los **roles** (Propietario, Usuario, Solo lectura).
+- Definir el **catálogo de permisos** y los **roles** (Propietario, Usuario, Camarero, Solo lectura).
 
 ## Tokens de cuenta (verificación y restablecimiento)
 
@@ -89,6 +89,9 @@ y versionada. Roles del MVP:
 - **Propietario**: todos los permisos.
 - **Usuario**: operativa diaria (facturas, gastos, cobros/pagos, clientes, productos, informes,
   exportar) sin gestión de usuarios ni ajustes sensibles.
+- **Camarero**: `hosteleria.gestionar` y `reserva.gestionar`. Toma comandas, cobra, saca el ticket y lleva las
+  reservas. No ve ventas, caja, facturas, clientes, proveedores ni el coste de los productos, y no cambia mesas,
+  carta, promociones ni turnos (`hosteleria.configurar`).
 - **Solo lectura**: `*.leer` + exportar (p. ej. la gestoría).
 
 ## Persistencia

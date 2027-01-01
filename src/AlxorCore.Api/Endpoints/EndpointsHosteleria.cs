@@ -27,19 +27,19 @@ public static class EndpointsHosteleria
 
         mesas.MapPost("", CrearMesaAsync)
             .WithSummary("Crea una mesa.")
-            .RequierePermiso(Permisos.HosteleriaGestionar);
+            .RequierePermiso(Permisos.HosteleriaConfigurar);
 
         mesas.MapPut("/{id:guid}", ActualizarMesaAsync)
             .WithSummary("Actualiza una mesa.")
-            .RequierePermiso(Permisos.HosteleriaGestionar);
+            .RequierePermiso(Permisos.HosteleriaConfigurar);
 
         mesas.MapPut("/{id:guid}/posicion", MoverMesaAsync)
             .WithSummary("Recoloca una mesa en el plano del local.")
-            .RequierePermiso(Permisos.HosteleriaGestionar);
+            .RequierePermiso(Permisos.HosteleriaConfigurar);
 
         mesas.MapDelete("/{id:guid}", DesactivarMesaAsync)
             .WithSummary("Retira (desactiva) una mesa.")
-            .RequierePermiso(Permisos.HosteleriaGestionar);
+            .RequierePermiso(Permisos.HosteleriaConfigurar);
 
         mesas.MapGet("/{id:guid}/qr-carta.svg", QrCartaMesaAsync)
             .WithSummary("Código QR (SVG) de autopedido de una mesa: enlaza a la carta de esa mesa para pedir.")
@@ -53,7 +53,7 @@ public static class EndpointsHosteleria
 
         mesas.MapPost("/{id:guid}/regenerar-token", RegenerarTokenAsync)
             .WithSummary("Genera un token de carta nuevo para la mesa (invalida sus QR de autopedido ya impresos).")
-            .RequierePermiso(Permisos.HosteleriaGestionar)
+            .RequierePermiso(Permisos.HosteleriaConfigurar)
             .RequierePlanPro();
 
         // Autopedido: pedidos del cliente (pendientes de aceptar) y avisos de mesa.
@@ -95,7 +95,7 @@ public static class EndpointsHosteleria
 
         traducciones.MapPut("", GuardarTraduccionAsync)
             .WithSummary("Guarda o borra una traducción de la carta (nombre vacío = volver al español).")
-            .RequierePermiso(Permisos.HosteleriaGestionar)
+            .RequierePermiso(Permisos.HosteleriaConfigurar)
             .RequierePlanPro();
 
         var fichas = rutas.MapGroup("/carta/fichas").WithTags("Autopedido");
@@ -107,7 +107,7 @@ public static class EndpointsHosteleria
 
         fichas.MapPut("/{productoId:guid}", GuardarFichaCartaAsync)
             .WithSummary("Guarda la ficha de carta de un producto (alérgenos y/o foto).")
-            .RequierePermiso(Permisos.HosteleriaGestionar)
+            .RequierePermiso(Permisos.HosteleriaConfigurar)
             .RequierePlanPro();
 
         fichas.MapPut("/{productoId:guid}/disponibilidad", CambiarDisponibilidadAsync)
@@ -124,7 +124,7 @@ public static class EndpointsHosteleria
 
         configuracionCarta.MapPut("", GuardarConfiguracionCartaAsync)
             .WithSummary("Fija el tema visual de la carta del local.")
-            .RequierePermiso(Permisos.HosteleriaGestionar)
+            .RequierePermiso(Permisos.HosteleriaConfigurar)
             .RequierePlanPro();
 
         var menuDia = rutas.MapGroup("/carta/menu-dia").WithTags("Autopedido");
@@ -136,7 +136,7 @@ public static class EndpointsHosteleria
 
         menuDia.MapPut("", GuardarMenuDiaAsync)
             .WithSummary("Fija el menú del día del local (se muestra en la carta del cliente si está activo).")
-            .RequierePermiso(Permisos.HosteleriaGestionar)
+            .RequierePermiso(Permisos.HosteleriaConfigurar)
             .RequierePlanPro();
 
         // Caja: movimientos de efectivo (fondo, entradas, salidas) y arqueo del día.
@@ -144,19 +144,19 @@ public static class EndpointsHosteleria
 
         caja.MapGet("/movimientos", ListarMovimientosCajaAsync)
             .WithSummary("Lista los movimientos de efectivo (fondo, entradas y salidas) de un día.")
-            .RequireAuthorization();
+            .RequierePermiso(Permisos.InformeLeer);
 
         caja.MapPost("/movimientos", RegistrarMovimientoCajaAsync)
             .WithSummary("Registra un movimiento de efectivo: fondo inicial, entrada o salida.")
-            .RequierePermiso(Permisos.HosteleriaGestionar);
+            .RequierePermiso(Permisos.HosteleriaConfigurar);
 
         caja.MapDelete("/movimientos/{id:guid}", QuitarMovimientoCajaAsync)
             .WithSummary("Elimina un movimiento de caja (corrige un error de registro).")
-            .RequierePermiso(Permisos.HosteleriaGestionar);
+            .RequierePermiso(Permisos.HosteleriaConfigurar);
 
         caja.MapGet("/arqueo", ArqueoCajaAsync)
             .WithSummary("Arqueo del día: efectivo teórico (fondo + cobros en efectivo + entradas − salidas) para cuadrar la caja.")
-            .RequireAuthorization();
+            .RequierePermiso(Permisos.InformeLeer);
 
         // Opciones de producto (formatos/tamaños y extras con suplemento) para el TPV.
         var opciones = rutas.MapGroup("/carta/opciones").WithTags("Opciones");
@@ -171,7 +171,7 @@ public static class EndpointsHosteleria
 
         opciones.MapPut("/{productoId:guid}", GuardarOpcionesProductoAsync)
             .WithSummary("Fija los grupos de opciones de un producto (reemplaza los existentes).")
-            .RequierePermiso(Permisos.HosteleriaGestionar);
+            .RequierePermiso(Permisos.HosteleriaConfigurar);
 
         // Zonas de preparación (Cocina/Barra) por producto.
         var zonas = rutas.MapGroup("/carta/zonas").WithTags("Cocina");
@@ -182,7 +182,7 @@ public static class EndpointsHosteleria
 
         zonas.MapPut("/{productoId:guid}", GuardarZonaProductoAsync)
             .WithSummary("Fija la zona de preparación de un producto.")
-            .RequierePermiso(Permisos.HosteleriaGestionar);
+            .RequierePermiso(Permisos.HosteleriaConfigurar);
 
         // Promociones (descuentos por producto/categoría y happy hour).
         var promos = rutas.MapGroup("/promociones").WithTags("Promociones");
@@ -193,15 +193,15 @@ public static class EndpointsHosteleria
 
         promos.MapPost("", CrearPromocionAsync)
             .WithSummary("Crea una promoción (descuento por producto, categoría o toda la carta, con días y franja horaria opcionales).")
-            .RequierePermiso(Permisos.HosteleriaGestionar);
+            .RequierePermiso(Permisos.HosteleriaConfigurar);
 
         promos.MapPut("/{id:guid}/activa", CambiarActivaPromocionAsync)
             .WithSummary("Activa o desactiva una promoción.")
-            .RequierePermiso(Permisos.HosteleriaGestionar);
+            .RequierePermiso(Permisos.HosteleriaConfigurar);
 
         promos.MapDelete("/{id:guid}", EliminarPromocionAsync)
             .WithSummary("Elimina una promoción.")
-            .RequierePermiso(Permisos.HosteleriaGestionar);
+            .RequierePermiso(Permisos.HosteleriaConfigurar);
 
         // Pantalla de cocina (KDS): artículos pendientes de servir.
         var cocina = rutas.MapGroup("/cocina").WithTags("Cocina");
@@ -222,7 +222,7 @@ public static class EndpointsHosteleria
 
         comandas.MapGet("/ventas-por-camarero", VentasPorCamareroAsync)
             .WithSummary("Ventas (comandas cobradas) de un día agrupadas por camarero, para el arqueo por persona.")
-            .RequireAuthorization();
+            .RequierePermiso(Permisos.InformeLeer);
 
         comandas.MapGet("/{id:guid}", ObtenerComandaAsync)
             .WithSummary("Obtiene una comanda con sus líneas.")
@@ -342,7 +342,7 @@ public static class EndpointsHosteleria
             return Results.NotFound();
         }
 
-        var url = $"{http.Request.Scheme}://{http.Request.Host}/carta.html?e={contexto.EmpresaId.Value}&m={id}&t={mesa.TokenCarta}";
+        var url = $"{DireccionLocal.Base(http.Request)}/carta.html?e={contexto.EmpresaId.Value}&m={id}&t={mesa.TokenCarta}";
         using var generador = new QRCodeGenerator();
         var datos = generador.CreateQrCode(url, QRCodeGenerator.ECCLevel.M);
         var svg = new SvgQRCode(datos).GetGraphic(6);
@@ -364,7 +364,7 @@ public static class EndpointsHosteleria
             return Results.NotFound();
         }
 
-        var url = $"{http.Request.Scheme}://{http.Request.Host}/carta.html?e={contexto.EmpresaId.Value}&m={id}&t={mesa.TokenCarta}";
+        var url = $"{DireccionLocal.Base(http.Request)}/carta.html?e={contexto.EmpresaId.Value}&m={id}&t={mesa.TokenCarta}";
         return Results.Ok(new CartaLinkDto(url, mesa.TokenCarta));
     }
 

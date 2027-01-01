@@ -64,6 +64,32 @@ internal sealed class ConfiguracionMembresia : IEntityTypeConfiguration<Membresi
     }
 }
 
+internal sealed class ConfiguracionDispositivo : IEntityTypeConfiguration<Dispositivo>
+{
+    public void Configure(EntityTypeBuilder<Dispositivo> builder)
+    {
+        builder.ToTable("dispositivo");
+        builder.HasKey(d => d.Id);
+        builder.Property(d => d.Id).HasColumnName("id");
+        builder.Property(d => d.EmpresaId).HasColumnName("empresa_id").IsRequired();
+        builder.Property(d => d.Nombre).HasColumnName("nombre").HasMaxLength(Dispositivo.LongitudMaximaNombre);
+
+        // El estado se comprueba al guardar: dos móviles no pueden gastar a la vez el mismo código.
+        builder.Property(d => d.Estado).HasColumnName("estado").HasMaxLength(20).HasConversion<string>().IsRequired().IsConcurrencyToken();
+        builder.Property(d => d.CodigoHash).HasColumnName("codigo_hash").HasMaxLength(64);
+        builder.Property(d => d.CodigoExpira).HasColumnName("codigo_expira").IsRequired();
+        builder.Property(d => d.ClaveHash).HasColumnName("clave_hash").HasMaxLength(64);
+        builder.Property(d => d.CreadoEn).HasColumnName("creado_en").IsRequired();
+        builder.Property(d => d.EmparejadoEn).HasColumnName("emparejado_en");
+        builder.Property(d => d.UltimoUsoEn).HasColumnName("ultimo_uso_en");
+
+        builder.HasIndex(d => d.EmpresaId).HasDatabaseName("ix_dispositivo_empresa");
+        builder.HasIndex(d => d.CodigoHash).IsUnique().HasDatabaseName("ux_dispositivo_codigo");
+        builder.HasIndex(d => d.ClaveHash).IsUnique().HasDatabaseName("ux_dispositivo_clave");
+        builder.Ignore(d => d.EventosDominio);
+    }
+}
+
 internal sealed class ConfiguracionSerie : IEntityTypeConfiguration<SerieNumeracion>
 {
     public void Configure(EntityTypeBuilder<SerieNumeracion> builder)

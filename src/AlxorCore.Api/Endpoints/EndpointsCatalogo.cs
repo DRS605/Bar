@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using AlxorCore.Nucleo.Seguridad;
 using AlxorCore.Api.Comun;
 using AlxorCore.Catalogo.Aplicacion;
 using AlxorCore.Catalogo.Dominio;
@@ -26,7 +28,7 @@ public static class EndpointsCatalogo
 
         productos.MapGet("/{id:guid}/precios", HistoricoAsync)
             .WithSummary("Histórico de precios (compra y venta) del producto.")
-            .RequireAuthorization();
+            .RequierePermiso(Permisos.ProductoGestionar, Permisos.InformeLeer);
 
         productos.MapPost("", CrearAsync)
             .WithSummary("Crea un producto.")
@@ -56,18 +58,26 @@ public static class EndpointsCatalogo
         return rutas;
     }
 
-    private static async Task<IResult> ListarAsync(IContextoEmpresa contexto, ListarProductos caso, CancellationToken ct)
+    private static async Task<IResult> ListarAsync(IContextoEmpresa contexto, ClaimsPrincipal quien, ListarProductos caso, CancellationToken ct)
     {
         if (contexto.EmpresaId is null)
         {
             return ResultadosHttp.AProblema(Error.Validacion("empresa.no_seleccionada", "Selecciona una empresa primero."));
         }
 
-        return Results.Ok(await caso.EjecutarAsync(contexto.EmpresaId.Value, ct).ConfigureAwait(false));
+        var productos = await caso.EjecutarAsync(contexto.EmpresaId.Value, ct).ConfigureAwait(false);
+        return Results.Ok(VeCostes(quien) ? productos : productos.Select(p => p with { PrecioCompra = 0m }).ToList());
     }
 
-    private static async Task<IResult> ObtenerAsync(Guid id, ObtenerProducto caso, CancellationToken ct) =>
-        (await caso.EjecutarAsync(id, ct).ConfigureAwait(false)).AOk();
+    private static async Task<IResult> ObtenerAsync(Guid id, ClaimsPrincipal quien, ObtenerProducto caso, CancellationToken ct)
+    {
+        var producto = await caso.EjecutarAsync(id, ct).ConfigureAwait(false);
+        return producto.EsCorrecto && !VeCostes(quien) ? Results.Ok(producto.Valor with { PrecioCompra = 0m }) : producto.AOk();
+    }
+
+    // Lo que le cuesta al bar cada producto no lo ve quien solo atiende la sala.
+    private static bool VeCostes(ClaimsPrincipal quien) =>
+        quien.HasClaim(ClaimsAlxor.Permiso, Permisos.ProductoGestionar) || quien.HasClaim(ClaimsAlxor.Permiso, Permisos.InformeLeer);
 
     private static async Task<IResult> HistoricoAsync(Guid id, ListarHistoricoPrecios caso, CancellationToken ct) =>
         Results.Ok(await caso.EjecutarAsync(id, ct).ConfigureAwait(false));

@@ -63,18 +63,39 @@ su propio contador. Lo consume Facturación: al emitir una factura se puede eleg
 | `POST` | `/usuarios/invitar` | permiso `usuario.gestionar` | Invita a un usuario con un rol. |
 | `POST` | `/usuarios/{id}/rol` | permiso `usuario.gestionar` | Cambia el rol de un miembro. |
 | `POST` | `/usuarios/{id}/revocar` | permiso `usuario.gestionar` | Revoca el acceso de un miembro. |
+| `GET` | `/dispositivos` | permiso `usuario.gestionar` | Móviles emparejados con el local. |
+| `POST` | `/dispositivos/codigo` | permiso `usuario.gestionar` + plan Pro | Código de un solo uso: enlace, QR y caducidad. |
+| `POST` | `/dispositivos/{id}/revocar` | permiso `usuario.gestionar` | Retira un móvil al momento. |
+| `POST` | `/dispositivos/emparejar` | anónimo (código) | El móvil recibe su clave y su primera sesión. |
+| `POST` | `/dispositivos/sesion` | anónimo (clave) | El móvil abre o renueva su sesión. |
 
 ## Gestión de usuarios (membresías)
 
 Los endpoints `/usuarios` (en `EndpointsUsuarios`) **orquestan** Identidad y Organización: listar los
 miembros de la empresa activa (membresía + datos del usuario), **invitar** (si el correo no existe se
 crea el usuario con una contraseña aleatoria y un token de restablecimiento para que fije la suya),
-**cambiar el rol** y **revocar** el acceso. Los roles son Propietario, Usuario y Solo lectura
+**cambiar el rol** y **revocar** el acceso. Los roles son Propietario, Usuario, Camarero y Solo lectura
 (`AlxorCore.Nucleo.Autorizacion.Rol`). No puedes revocarte a ti mismo.
+
+## Móviles del equipo (emparejado por QR)
+
+Para que un camarero entre **sin correo ni contraseña**. El propietario abre *Ajustes → Móviles del equipo →
+Emparejar móvil*; el camarero escanea el QR, escribe su nombre y queda dentro.
+
+- El código vale **una vez** y **10 minutos**; sacar otro anula el anterior. Viaja tras la almohadilla de la URL
+  (`/#emparejar=…`), así que no llega al servidor al abrir la página ni queda en sus registros.
+- El aparato recibe una **clave propia** y la guarda en el navegador. En la base de datos solo está su hash.
+- Su token lleva el rol **Camarero** y la marca `dispositivo`; `sub` es el id del dispositivo y `nombre` el del
+  camarero, que es lo que queda en comandas y auditoría. No es un usuario ni tiene membresía.
+- En cada petición se comprueba que el móvil siga activo: al retirarlo deja de funcionar **al momento**.
+- El QR usa la dirección con la que se ha entrado. Si es `localhost`, `DireccionLocal` la cambia por la IP de la
+  red local (también en los QR de mesa, la carta y el calendario). Dentro de Docker no puede conocer la IP del
+  ordenador: ahí hay que entrar por la IP o el dominio, no por `localhost`.
 
 ## Modelo y persistencia
 
-- Esquema **`organizacion`**: `empresa`, `membresia`, `serie_numeracion`.
+- Esquema **`organizacion`**: `empresa`, `membresia`, `dispositivo`, `serie_numeracion`. `dispositivo` no
+  lleva filtro de empresa (el móvil se identifica antes de conocerla); cada consulta acota por `empresa_id`.
 - `Nif` (value object) valida DNI, NIE y CIF con su dígito/letra de control.
 - Índices únicos: `empresa.nif`, `(membresia.usuario_id, empresa_id)`,
   `(serie.empresa_id, tipo_documento, ejercicio, prefijo)`.
@@ -89,6 +110,8 @@ Identidad (emisión del token), Organización (resolución de permisos al selecc
 ## Tests
 
 - **Unitarios**: `Nif` (DNI/NIE/CIF válidos e inválidos), `SerieNumeracion` (correlatividad y
-  formato), `Empresa` y `Membresia`.
+  formato), `Empresa`, `Membresia` y `Dispositivo`.
+- **Integración** (móviles): emparejar y trabajar, código de un solo uso con varios móviles a la vez, retirada
+  inmediata, aislamiento entre locales, plan y permisos del camarero.
 - **Integración**: crear → listar → seleccionar → consultar empresa; crear/listar series; y
   **aislamiento multiempresa** (un usuario no puede seleccionar ni ver la empresa de otro).

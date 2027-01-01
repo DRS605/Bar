@@ -18,6 +18,13 @@ public static class ClaimsUsuario
         return Guid.TryParse(valor, out var id) ? id : null;
     }
 
+    /// <summary>Indica si quien opera es un móvil emparejado y no un usuario con cuenta.</summary>
+    public static bool EsDispositivo(this ClaimsPrincipal principal)
+    {
+        ArgumentNullException.ThrowIfNull(principal);
+        return principal.HasClaim(ClaimsAlxor.Dispositivo, "true");
+    }
+
     /// <summary>Construye la identidad mínima del usuario a partir de sus claims.</summary>
     public static IdentidadUsuario? ObtenerIdentidad(this ClaimsPrincipal principal)
     {

@@ -1,5 +1,4 @@
-using System.Security.Cryptography;
-using System.Text;
+using AlxorCore.Nucleo.Seguridad;
 
 namespace AlxorCore.Identidad.Dominio;
 
@@ -10,14 +9,9 @@ namespace AlxorCore.Identidad.Dominio;
 /// </summary>
 public static class TokenCuenta
 {
-    /// <summary>Genera un token aleatorio seguro y apto para URL (32 bytes, base64url).</summary>
-    public static string Nuevo()
-    {
-        var bytes = RandomNumberGenerator.GetBytes(32);
-        return Convert.ToBase64String(bytes).Replace('+', '-').Replace('/', '_').TrimEnd('=');
-    }
+    /// <summary>Genera un token aleatorio seguro y apto para URL.</summary>
+    public static string Nuevo() => TokenSeguro.Nuevo();
 
-    /// <summary>Hash (SHA-256, hex) del token, que es lo único que se almacena.</summary>
-    public static string Hash(string token) =>
-        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token ?? string.Empty)));
+    /// <summary>Hash del token, que es lo único que se almacena.</summary>
+    public static string Hash(string token) => TokenSeguro.Hash(token);
 }

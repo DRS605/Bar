@@ -38,7 +38,7 @@ public static class EndpointsFacturacion
         rutas.MapPost("/tickets", EmitirTicketAsync)
             .WithTags("TPV / Tickets")
             .WithSummary("Emite un ticket (factura simplificada) desde el TPV.")
-            .RequierePermiso(Permisos.FacturaEmitir);
+            .RequierePermiso(Permisos.FacturaEmitir, Permisos.HosteleriaGestionar);
 
         facturas.MapPost("/{id:guid}/rectificar", RectificarAsync)
             .WithSummary("Emite una factura rectificativa que corrige a esta factura.")

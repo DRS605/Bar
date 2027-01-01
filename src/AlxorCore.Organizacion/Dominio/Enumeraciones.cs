@@ -17,6 +17,19 @@ public enum TipoDocumento
     Factura = 1,
 }
 
+/// <summary>Estado de un móvil emparejado.</summary>
+public enum EstadoDispositivo
+{
+    /// <summary>Hay un código en pantalla y nadie lo ha escaneado todavía.</summary>
+    Pendiente = 1,
+
+    /// <summary>Emparejado: puede entrar.</summary>
+    Activo = 2,
+
+    /// <summary>Retirado: ya no puede entrar.</summary>
+    Revocado = 3,
+}
+
 /// <summary>Estado de una membresía (usuario dentro de una empresa).</summary>
 public enum EstadoMembresia
 {

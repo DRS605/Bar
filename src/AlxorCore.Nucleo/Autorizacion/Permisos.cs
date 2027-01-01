@@ -25,8 +25,9 @@ public static class Permisos
     public const string ClienteGestionar = "cliente.gestionar";
     public const string ProductoGestionar = "producto.gestionar";
 
-    // Hostelería (mesas y comandas)
+    // Hostelería: el servicio (comandas, cobro, cocina) y, aparte, montar el local (mesas, carta, caja, turnos)
     public const string HosteleriaGestionar = "hosteleria.gestionar";
+    public const string HosteleriaConfigurar = "hosteleria.configurar";
 
     // Reservas
     public const string ReservaGestionar = "reserva.gestionar";
@@ -46,7 +47,7 @@ public static class Permisos
         GastoLeer, GastoGestionar,
         CobroRegistrar, PagoRegistrar,
         ClienteGestionar, ProductoGestionar,
-        HosteleriaGestionar, ReservaGestionar,
+        HosteleriaGestionar, HosteleriaConfigurar, ReservaGestionar,
         InformeLeer, DatosExportar,
         EmpresaAjustes, UsuarioGestionar,
     };

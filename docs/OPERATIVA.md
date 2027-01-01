@@ -17,6 +17,7 @@ por terminal, alta gratis. Hardware para el bar: **0 €** (usan sus móviles/ta
 | **Carta QR con autopedido** (multiidioma, fotos, alérgenos) | — | ✅ |
 | **Menú del día** online y **pedirlo desde el QR** | — | ✅ |
 | Pedidos del cliente desde su móvil | — | ✅ |
+| **Móviles de los camareros** emparejados con un QR, sin contraseña | — | ✅ |
 | Reservas (aforo, recordatorios, calendario) y **reserva online** | — | ✅ |
 
 - **Essential** es el gancho de entrada: «convierte tu móvil en caja registradora», pero ya con
@@ -54,8 +55,9 @@ bares**.
 **Alta de cada bar (minutos):**
 1. El bar entra en `https://app.barquery.es`, **crea su cuenta** y su **empresa** (su bar).
 2. Da de alta productos, mesas y zonas; configura la carta (tema, fotos, alérgenos, idiomas).
-3. Imprime los **QR por mesa** y empieza. El camarero abre la web en su móvil, **«añadir a inicio»**
-   (app instalable) y entra una vez: la sesión queda recordada.
+3. Imprime los **QR por mesa** y empieza. En **Ajustes → Móviles del equipo → Emparejar móvil** sale
+   un QR por camarero: lo escanea, pone su nombre y entra, sin contraseña y sin ver las ventas. Si pierde el
+   móvil o se va, se quita de la lista y deja de funcionar.
 
 **Economía (ejemplo):** 20 bares × 35 € = **700 €/mes**; infra ~10 €/mes. El coste real es tu
 **soporte y puesta en marcha**, no el servidor.
@@ -75,6 +77,9 @@ si el bar tiene **mala conexión** o no quiere cuota.
   dinámico** (Cloudflare Tunnel, Tailscale Funnel…). Más complejidad.
 - **Un aparato por bar** = más soporte, copias y acceso remoto uno a uno.
 - Encaja como **pago único (licencia) + mantenimiento anual**, no como cuota de 35 €.
+
+**Los móviles** se emparejan igual, con dos condiciones: que estén en el **wifi del bar** y que el ordenador tenga
+siempre la **misma IP** (se reserva en el router); si cambia, hay que volver a emparejarlos.
 
 **Montaje:** igual que en nube pero en el mini-PC del bar; el dominio se sustituye por el túnel.
 

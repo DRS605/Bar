@@ -41,6 +41,10 @@ internal sealed class ProveedorTokensJwt : IProveedorTokens
             claims.Add(new Claim(ClaimsAlxor.EmpresaId, alcance.EmpresaId.ToString()));
             claims.Add(new Claim(ClaimsAlxor.Rol, alcance.RolCodigo));
             claims.AddRange(alcance.Permisos.Select(p => new Claim(ClaimsAlxor.Permiso, p)));
+            if (alcance.EsDispositivo)
+            {
+                claims.Add(new Claim(ClaimsAlxor.Dispositivo, "true"));
+            }
         }
 
         var clave = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_opciones.ClaveSecreta));

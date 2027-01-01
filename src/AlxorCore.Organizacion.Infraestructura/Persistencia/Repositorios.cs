@@ -45,6 +45,47 @@ internal sealed class RepositorioMembresias : IRepositorioMembresias
         await _contexto.Membresias.Where(m => m.EmpresaId == empresaId).OrderBy(m => m.CreadoEn).ToListAsync(ct).ConfigureAwait(false);
 }
 
+internal sealed class RepositorioDispositivos : IRepositorioDispositivos
+{
+    private readonly OrganizacionDbContext _contexto;
+
+    public RepositorioDispositivos(OrganizacionDbContext contexto) => _contexto = contexto;
+
+    public void Agregar(Dispositivo dispositivo) => _contexto.Dispositivos.Add(dispositivo);
+
+    public async Task<IReadOnlyList<Dispositivo>> ListarActivosAsync(Guid empresaId, CancellationToken ct = default) =>
+        await _contexto.Dispositivos.Where(d => d.EmpresaId == empresaId && d.Estado == EstadoDispositivo.Activo)
+            .OrderBy(d => d.EmparejadoEn).ToListAsync(ct).ConfigureAwait(false);
+
+    public Task<Dispositivo?> ObtenerAsync(Guid empresaId, Guid id, CancellationToken ct = default) =>
+        _contexto.Dispositivos.SingleOrDefaultAsync(d => d.Id == id && d.EmpresaId == empresaId, ct);
+
+    public Task<Dispositivo?> ObtenerPorCodigoAsync(string codigoHash, CancellationToken ct = default) =>
+        _contexto.Dispositivos.SingleOrDefaultAsync(d => d.CodigoHash == codigoHash, ct);
+
+    public Task<Dispositivo?> ObtenerPorClaveAsync(string claveHash, CancellationToken ct = default) =>
+        _contexto.Dispositivos.SingleOrDefaultAsync(d => d.ClaveHash == claveHash, ct);
+
+    public Task<bool> EstaActivoAsync(Guid id, CancellationToken ct = default) =>
+        _contexto.Dispositivos.AnyAsync(d => d.Id == id && d.Estado == EstadoDispositivo.Activo, ct);
+
+    public Task DescartarPendientesAsync(Guid empresaId, CancellationToken ct = default) =>
+        _contexto.Dispositivos.Where(d => d.EmpresaId == empresaId && d.Estado == EstadoDispositivo.Pendiente).ExecuteDeleteAsync(ct);
+
+    public async Task<bool> GuardarSiNoHaCambiadoAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            await _contexto.GuardarCambiosAsync(ct).ConfigureAwait(false);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return false;
+        }
+    }
+}
+
 internal sealed class RepositorioSeries : IRepositorioSeries
 {
     private readonly OrganizacionDbContext _contexto;

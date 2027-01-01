@@ -46,7 +46,9 @@
   // La pantalla de cocina está abierta todo el día: renueva la sesión para que no caduque en pleno servicio.
   async function renovarSesion(){
     const s = leerSesion(); if(!(s && s.token && s.empresa)) return;
-    try{ const n = await api("/empresas/"+s.empresa.id+"/seleccionar",{method:"POST"});
+    // En una tableta emparejada la sesión se renueva con su clave, no con una cuenta.
+    const clave = localStorage.getItem("bq_movil");
+    try{ const n = clave ? await api("/dispositivos/sesion",{method:"POST",body:JSON.stringify({clave})}) : await api("/empresas/"+s.empresa.id+"/seleccionar",{method:"POST"});
       const ahora = leerSesion(); if(ahora && ahora.empresa && ahora.empresa.id===s.empresa.id){ token = n.token; localStorage.setItem("bq_sesion", JSON.stringify(Object.assign(ahora,{token}))); }
     }catch{}
   }
@@ -95,7 +97,8 @@
     catch(e){ if(btn){ btn.disabled=false; btn.textContent="Servido ✓"; } }
   }
 
-  cargar();
+  // Una tableta emparejada que estuvo apagada trae la sesión caducada: la renueva antes de pedir nada.
+  (localStorage.getItem("bq_movil") ? renovarSesion() : Promise.resolve()).then(cargar);
   setInterval(cargar, 8000);
 </script>
 </body>

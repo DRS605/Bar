@@ -50,6 +50,16 @@ try {
     Invoke-WebRequest "$u/facturas/$($ticket.facturaId)/pdf" -Headers $c -OutFile "$env:TEMP\t.pdf"
     Comprobar "ticket en PDF" ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes("$env:TEMP\t.pdf")[0..3])) "%PDF"
 
+    # Un camarero empareja su móvil con el QR: toma comandas, pero no ve las ventas; al quitarlo, deja de entrar.
+    $qr = Invoke-RestMethod "$u/dispositivos/codigo" -Headers $c -Method Post
+    Comprobar "el QR de emparejado no lleva a localhost" ($qr.url -notmatch "localhost|127\.") $true
+    $movil = Invoke-RestMethod "$u/dispositivos/emparejar" -Method Post -ContentType "application/json" -Body (@{ codigo = $qr.url.Split("=")[1]; nombre = "Lucia" } | ConvertTo-Json)
+    $m = @{ Authorization = "Bearer $($movil.sesion.token)" }
+    Comprobar "el camarero ve las mesas" (Invoke-RestMethod "$u/mesas" -Headers $m).Count 8
+    Comprobar "el camarero no ve las ventas" (Invoke-WebRequest "$u/informes/dashboard" -Headers $m -SkipHttpErrorCheck).StatusCode 403
+    Invoke-RestMethod "$u/dispositivos/$($movil.sesion.dispositivoId)/revocar" -Headers $c -Method Post | Out-Null
+    Comprobar "el móvil quitado no entra" (Invoke-WebRequest "$u/mesas" -Headers $m -SkipHttpErrorCheck).StatusCode 401
+
     # Como si se apagara el equipo de golpe: debe volver a abrirse sin perder nada.
     Stop-Process $d.Proceso -Force; Start-Sleep 2
     $d = Abrir; $s = Entrar $d.Url

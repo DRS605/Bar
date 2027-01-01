@@ -3,6 +3,7 @@ using AlxorCore.Api.Contratos;
 using AlxorCore.Nucleo.Autorizacion;
 using AlxorCore.Nucleo.Multiempresa;
 using AlxorCore.Nucleo.Resultados;
+using AlxorCore.Nucleo.Seguridad;
 using AlxorCore.Organizacion.Aplicacion.CasosDeUso;
 using System.Security.Claims;
 
@@ -58,6 +59,11 @@ public static class EndpointsOrganizacion
             return ResultadosHttp.AProblema(Error.NoAutenticado("auth.token_invalido", "El token no identifica al usuario."));
         }
 
+        if (usuario.EsDispositivo())
+        {
+            return ResultadosHttp.AProblema(Error.Prohibido("dispositivo.sin_cuenta", "Un móvil emparejado no puede crear empresas."));
+        }
+
         var comando = new CrearEmpresaComando(
             usuarioId.Value, peticion.Nif, peticion.RazonSocial,
             peticion.Calle, peticion.CodigoPostal, peticion.Poblacion, peticion.Provincia, peticion.RegimenIva);
@@ -90,7 +96,7 @@ public static class EndpointsOrganizacion
         return resultado.AOk();
     }
 
-    private static async Task<IResult> ActualAsync(IContextoEmpresa contexto, ObtenerEmpresa caso, CancellationToken ct)
+    private static async Task<IResult> ActualAsync(IContextoEmpresa contexto, ClaimsPrincipal quien, ObtenerEmpresa caso, CancellationToken ct)
     {
         if (contexto.EmpresaId is null)
         {
@@ -98,7 +104,11 @@ public static class EndpointsOrganizacion
         }
 
         var resultado = await caso.EjecutarAsync(contexto.EmpresaId.Value, ct).ConfigureAwait(false);
-        return resultado.AOk();
+
+        // La cuenta bancaria del local no la ve quien solo atiende la sala.
+        return resultado.EsCorrecto && !quien.HasClaim(ClaimsAlxor.Permiso, Permisos.FacturaLeer)
+            ? Results.Ok(resultado.Valor with { Iban = null, IdentificadorAcreedor = null })
+            : resultado.AOk();
     }
 
     private static async Task<IResult> DatosCobroAsync(DatosCobroComando comando, IContextoEmpresa contexto, ActualizarDatosCobro caso, CancellationToken ct)

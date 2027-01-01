@@ -18,6 +18,7 @@ using AlxorCore.Documentos.Infraestructura;
 using AlxorCore.Informes.Infraestructura;
 using AlxorCore.Auditoria.Infraestructura;
 using AlxorCore.Organizacion.Infraestructura.Persistencia;
+using AlxorCore.Organizacion.Aplicacion.Puertos;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
@@ -91,6 +92,24 @@ builder.Services
     {
         jwt.MapInboundClaims = false;
         jwt.TokenValidationParameters = ConfiguracionJwt.ConstruirParametrosValidacion(opcionesJwt.Value);
+
+        // Un móvil retirado (perdido, o de alguien que ya no trabaja aquí) deja de entrar al momento, sin
+        // esperar a que caduque su token.
+        jwt.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async contexto =>
+            {
+                if (contexto.Principal is { } quien && quien.EsDispositivo())
+                {
+                    var dispositivos = contexto.HttpContext.RequestServices.GetRequiredService<IRepositorioDispositivos>();
+                    if (quien.ObtenerUsuarioId() is not { } id
+                        || !await dispositivos.EstaActivoAsync(id, contexto.HttpContext.RequestAborted).ConfigureAwait(false))
+                    {
+                        contexto.Fail("El móvil ya no está emparejado.");
+                    }
+                }
+            },
+        };
     });
 
 builder.Services.AddAuthorization();
@@ -177,6 +196,7 @@ app.MapGet("/salud", () => Results.Ok(new { estado = "ok" }))
 app.MapearIdentidad();
 app.MapearOrganizacion();
 app.MapearUsuarios();
+app.MapearDispositivos();
 app.MapearTerceros();
 app.MapearCatalogo();
 app.MapearFacturacion();
