@@ -209,7 +209,7 @@ internal sealed class GeneradorPdfFacturaQuestPdf : IGeneradorPdfFactura
 
                     col.Item().PaddingVertical(4).LineHorizontal(0.5f).LineColor(Colors.Grey.Medium);
                     col.Item().AlignCenter().Text("¡Gracias por su compra!").Bold();
-                    col.Item().AlignCenter().PaddingTop(4).Text("Bar Query").FontSize(7).FontColor(Colors.Grey.Medium);
+                    col.Item().AlignCenter().PaddingTop(4).Text(PieTicket.Firma);
                 });
             });
         });

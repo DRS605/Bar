@@ -97,7 +97,7 @@ internal sealed class GeneradorTicketEscPos : IGeneradorTicketEscPos
         Linea();
         Bytes(AlinearCentro);
         Linea("Gracias por su visita");
-        Linea("Enviado con Bar Query");
+        Linea(PieTicket.Firma);
         Linea(); Linea(); Linea();
 
         Bytes(CortarPapel);

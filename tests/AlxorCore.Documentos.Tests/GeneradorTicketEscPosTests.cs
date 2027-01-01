@@ -85,6 +85,7 @@ public class GeneradorTicketEscPosTests
         texto.Should().Contain("Huella: " + HuellaEjemplo[..16]);
         BytesContienen(ticket, new byte[] { 0x1D, 0x76, 0x30 }).Should().BeTrue(); // imagen ráster del QR (GS v 0)
         ticket.TakeLast(4).Should().Equal(new byte[] { 0x1D, 0x56, 0x42, 0x00 });   // sigue cortando al final
+        texto.Should().Contain("Ticket emitido con BarQuery");
     }
 
     [Fact]
