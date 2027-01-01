@@ -134,3 +134,13 @@ el ticket en ESC/POS para enviarlo tú a la impresora.
   actualiza Docker.
 - **No conecta con la base de datos** (Opción B): comprueba que PostgreSQL está arrancado y que los
   datos de `appsettings.json` coinciden (host, puerto, usuario, contraseña, base `alxor`).
+
+## Demo para Windows en un solo archivo
+
+`BarQueryDemo.exe` se abre con doble clic, sin instalar nada: lleva dentro la aplicación, la base de datos y un
+bar de ejemplo. Entra con `demo@barquery.local` / `Demo1234`.
+
+- **Obtenerlo:** en GitHub → *Actions* → «Demo para Windows» → último resultado → *Artifacts*. O constrúyelo con
+  `bash demo/construir.sh` (queda en `demo/salida/`).
+- **Datos:** se guardan en `C:\ProgramData\BarQueryDemo`. Para empezar de cero, cierra la demo y borra esa carpeta.
+- **Solo para enseñar la aplicación:** la cuenta es conocida y cualquiera en la misma wifi puede entrar.
