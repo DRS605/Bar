@@ -2194,7 +2194,7 @@
         // Reservas para hoy.
         const hoy=hoyLocal();
         for(const [nombre,tel,hora,pax,mesaId,notas] of [["Ana García","600111222","21:00",4,mesa["Terraza 1"],"Cumpleaños"],["Carlos Ruiz","600333444","21:30",2,null,null],["Familia López","600555666","14:30",6,null,"Menú del día"]]){
-          const c={nombreCliente:nombre,telefono:tel,fechaHora:`${hoy}T${hora}:00`,duracionMinutos:90,comensales:pax,notas};
+          const c={nombreCliente:nombre,telefono:tel,fechaHora:new Date(`${hoy}T${hora}:00`).toISOString(),duracionMinutos:90,comensales:pax,notas};
           if(mesaId) c.mesaId=mesaId;
           await api("/reservas",{method:"POST",body:JSON.stringify(c)}).catch(()=>{});
         }
