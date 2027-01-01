@@ -64,7 +64,7 @@ public class GeneradorTicketEscPosTests
         texto.Should().Contain("Caña").And.Contain("Croquetas");
         texto.Should().Contain("TOTAL");
         texto.Should().Contain("7,70 €");   // símbolo del euro correcto en CP858
-        texto.Should().Contain("Bar Query");
+        texto.Should().Contain("Ticket emitido con BarQuery");
     }
 
     [Fact]
