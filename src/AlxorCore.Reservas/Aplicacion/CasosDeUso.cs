@@ -17,16 +17,6 @@ public sealed record DatosReserva(
     Guid? MesaId = null,
     string? Notas = null);
 
-/// <summary>Localiza el rango [00:00, 24:00) del día de un momento, en su misma zona horaria.</summary>
-internal static class RangoDia
-{
-    public static (DateTimeOffset Desde, DateTimeOffset Hasta) De(DateTimeOffset cuando)
-    {
-        var inicio = new DateTimeOffset(cuando.Year, cuando.Month, cuando.Day, 0, 0, 0, cuando.Offset);
-        return (inicio, inicio.AddDays(1));
-    }
-}
-
 /// <summary>Caso de uso: crear una reserva (validando turnos y aforo si están definidos).</summary>
 public sealed class CrearReserva
 {
@@ -63,6 +53,12 @@ public sealed class CrearReserva
             return Resultado.Fallo<ReservaDto>(reserva.Error);
         }
 
+        var mesaLibre = await ValidacionAgenda.ComprobarMesaAsync(_consulta, empresaId, reserva.Valor.MesaId, reserva.Valor.FechaHora, reserva.Valor.FechaHoraFin, null, ct).ConfigureAwait(false);
+        if (mesaLibre.EsFallo)
+        {
+            return Resultado.Fallo<ReservaDto>(mesaLibre.Error);
+        }
+
         _reservas.Agregar(reserva.Valor);
         await _unidadDeTrabajo.GuardarCambiosAsync(ct).ConfigureAwait(false);
 
@@ -87,9 +83,23 @@ internal static class ValidacionAgenda
             return Resultado.Ok();
         }
 
-        var (desde, hasta) = RangoDia.De(cuando);
+        var dia = DateOnly.FromDateTime(HoraLocal.De(cuando).DateTime);
+        var (desde, hasta) = (HoraLocal.InicioDelDia(dia), HoraLocal.InicioDelDia(dia.AddDays(1)));
         var delDia = await consulta.ListarAsync(empresaId, desde, hasta, ct).ConfigureAwait(false);
         return DisponibilidadTurnos.Validar(activos, delDia, cuando, comensales, excluir);
+    }
+
+    /// <summary>Comprueba que la mesa de la reserva (si tiene) no coincide con otra reserva activa.</summary>
+    public static async Task<Resultado> ComprobarMesaAsync(IConsultaReservas consulta, Guid empresaId, Guid? mesaId, DateTimeOffset inicio, DateTimeOffset fin, Guid? excluir, CancellationToken ct)
+    {
+        if (mesaId is null)
+        {
+            return Resultado.Ok();
+        }
+
+        // Dos días hacia atrás: cubre de sobra una reserva larga que empezó antes y aún ocupa la mesa.
+        var cercanas = await consulta.ListarAsync(empresaId, inicio.ToUniversalTime().AddDays(-2), fin.ToUniversalTime(), ct).ConfigureAwait(false);
+        return DisponibilidadMesa.Validar(cercanas, mesaId, inicio, fin, excluir);
     }
 }
 
@@ -131,6 +141,13 @@ public sealed class ActualizarReserva
         if (r.EsFallo)
         {
             return Resultado.Fallo<ReservaDto>(r.Error);
+        }
+
+        // Se comprueba tras validar los datos (la duración ya es la definitiva); si choca, no se guarda nada.
+        var mesaLibre = await ValidacionAgenda.ComprobarMesaAsync(_consulta, reserva.EmpresaId, reserva.MesaId, reserva.FechaHora, reserva.FechaHoraFin, reserva.Id, ct).ConfigureAwait(false);
+        if (mesaLibre.EsFallo)
+        {
+            return Resultado.Fallo<ReservaDto>(mesaLibre.Error);
         }
 
         await _unidadDeTrabajo.GuardarCambiosAsync(ct).ConfigureAwait(false);
@@ -533,13 +550,13 @@ public sealed class ObtenerDisponibilidad
         // Ventana amplia (±1 día) para no perder reservas de madrugada; se filtra por fecha local en memoria.
         var centro = new DateTimeOffset(dia.Year, dia.Month, dia.Day, 0, 0, 0, TimeSpan.Zero);
         var reservas = await _consulta.ListarAsync(empresaId, centro.AddDays(-1), centro.AddDays(2), ct).ConfigureAwait(false);
-        var activas = reservas.Where(r => Activas.Contains(r.Estado) && DateOnly.FromDateTime(r.FechaHora.Date) == dia).ToList();
+        var activas = reservas.Where(r => Activas.Contains(r.Estado) && DateOnly.FromDateTime(HoraLocal.De(r.FechaHora).DateTime) == dia).ToList();
 
         return turnos
             .OrderBy(t => t.HoraInicio)
             .Select(t =>
             {
-                var reservado = activas.Where(r => t.Aplica(r.FechaHora)).Sum(r => r.Comensales);
+                var reservado = activas.Where(r => t.Aplica(HoraLocal.De(r.FechaHora))).Sum(r => r.Comensales);
                 var libre = t.AforoComensales > 0 ? Math.Max(0, t.AforoComensales - reservado) : 0;
                 return new DisponibilidadDto(t.Id, t.Nombre, t.HoraInicio.ToString("HH\\:mm"), t.HoraFin.ToString("HH\\:mm"), t.AforoComensales, reservado, libre);
             })

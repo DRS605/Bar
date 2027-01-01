@@ -1,4 +1,5 @@
 using AlxorCore.Nucleo.Resultados;
+using AlxorCore.Nucleo.Tiempo;
 using AlxorCore.Reservas.Dominio;
 
 namespace AlxorCore.Reservas.Aplicacion;
@@ -33,6 +34,8 @@ public static class DisponibilidadTurnos
             return Resultado.Ok();
         }
 
+        // El horario del turno es el del reloj del local; las reservas llegan y se guardan en UTC.
+        cuando = HoraLocal.De(cuando);
         var turno = activos.FirstOrDefault(t => t.Aplica(cuando));
         if (turno is null)
         {
@@ -44,8 +47,8 @@ public static class DisponibilidadTurnos
             var reservado = reservasDelDia
                 .Where(r => r.Id != excluir
                     && Activas.Contains(r.Estado)
-                    && r.FechaHora.Date == cuando.Date
-                    && turno.Aplica(r.FechaHora))
+                    && HoraLocal.De(r.FechaHora).Date == cuando.Date
+                    && turno.Aplica(HoraLocal.De(r.FechaHora)))
                 .Sum(r => r.Comensales);
 
             if (reservado + comensales > turno.AforoComensales)

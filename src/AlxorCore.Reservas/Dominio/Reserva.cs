@@ -51,7 +51,7 @@ public sealed class Reserva : RaizAgregadoEmpresa<Guid>
         NombreCliente = nombreCliente;
         Telefono = telefono;
         Email = email;
-        FechaHora = fechaHora;
+        FechaHora = fechaHora.ToUniversalTime();
         DuracionMinutos = duracionMinutos;
         Comensales = comensales;
         MesaId = mesaId;
@@ -132,7 +132,7 @@ public sealed class Reserva : RaizAgregadoEmpresa<Guid>
         NombreCliente = nombreCliente!.Trim();
         Telefono = telefono;
         Email = email;
-        FechaHora = fechaHora;
+        FechaHora = fechaHora.ToUniversalTime();
         DuracionMinutos = duracionMinutos;
         Comensales = comensales;
         MesaId = mesaId;

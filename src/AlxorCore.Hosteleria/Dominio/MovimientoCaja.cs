@@ -73,7 +73,7 @@ public sealed class MovimientoCaja : RaizAgregadoEmpresa<Guid>
         var ahora = reloj.AhoraUtc;
         var nombre = string.IsNullOrWhiteSpace(usuarioNombre) ? null : (usuarioNombre!.Length > 60 ? usuarioNombre[..60] : usuarioNombre);
 
-        return Resultado.Ok(new MovimientoCaja(Guid.NewGuid(), empresaId, DateOnly.FromDateTime(ahora.UtcDateTime), tipo, importe, conceptoNorm, usuarioId, nombre, ahora));
+        return Resultado.Ok(new MovimientoCaja(Guid.NewGuid(), empresaId, reloj.Hoy(), tipo, importe, conceptoNorm, usuarioId, nombre, ahora));
     }
 
     /// <summary>Importe con signo según el tipo (+ fondo/entrada, − salida).</summary>

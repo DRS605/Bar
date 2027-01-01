@@ -95,6 +95,11 @@ hora y artículos **en grande y sin precios** —distinta del ticket de cobro—
 configurada (**mejor esfuerzo**: un fallo de impresión no interrumpe el pedido; sin impresora, solo se
 marca lo enviado). En el editor de comanda, el botón **«🍳 Cocina»** lo dispara.
 
+Si el servidor no alcanza la impresora (lo normal en la nube), la comanda puede salir **desde el propio
+dispositivo**: se activa en Ajustes → «Este dispositivo» y se recuerda en ese navegador. Sale separada por
+Cocina y Barra, sin precios. Viene desactivada, y no debe activarse si el servidor ya tiene impresora
+configurada (saldría dos veces).
+
 Cada línea admite una **nota de preparación** (`Nota`, p. ej. «sin cebolla», «poco hecho») que se fija
 con `PUT /comandas/{id}/lineas/{lineaId}/nota` (vacío la borra) y **viaja con el artículo a la comanda
 de cocina**, donde se imprime debajo de la línea. En el editor, el botón **«📝»** de cada línea la edita.

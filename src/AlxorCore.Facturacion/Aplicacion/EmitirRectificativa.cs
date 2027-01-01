@@ -80,7 +80,7 @@ public sealed class EmitirRectificativa
             original.ClienteId, original.ClienteNombre, original.ClienteNif,
             original.ClienteCalle, original.ClienteCodigoPostal, original.ClientePoblacion, original.ClienteProvincia, original.Pais);
 
-        var hoy = DateOnly.FromDateTime(_reloj.AhoraUtc.UtcDateTime);
+        var hoy = _reloj.Hoy();
         var fecha = comando.FechaEmision ?? hoy;
         var porcentajeIrpf = comando.PorcentajeIrpf ?? original.PorcentajeIrpf;
         var serie = string.IsNullOrWhiteSpace(comando.Serie) ? SeriePorDefecto : comando.Serie;

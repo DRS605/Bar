@@ -272,4 +272,46 @@ public sealed class ReservasEndpointsTests : IClassFixture<FabricaApiPruebas>
         (await cliente.DeleteAsync(new Uri($"/turnos/{turno.Id}", UriKind.Relative))).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await cliente.PostAsJsonAsync("/reservas", Reserva(dia.AddHours(21), 2))).StatusCode.Should().Be(HttpStatusCode.Created);
     }
+
+    [Fact]
+    public async Task Dos_reservas_no_pueden_coincidir_en_la_misma_mesa()
+    {
+        var (cliente, _) = await Ayudas.ConEmpresaAsync(_fabrica);
+        var mesa = (await (await cliente.PostAsJsonAsync("/mesas", new { Nombre = "Mesa 1", Capacidad = 4 })).Content.ReadFromJsonAsync<MesaResp>())!;
+        object En(double horas) => new { NombreCliente = "Luis", FechaHora = Cuando.AddHours(horas), Comensales = 2, DuracionMinutos = 90, MesaId = mesa.Id };
+
+        var primera = await CrearAsync(cliente, mesa.Id); // 90 minutos
+
+        // Solapada → 409; justo al acabar → se acepta.
+        (await cliente.PostAsJsonAsync("/reservas", En(1))).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var creada = await cliente.PostAsJsonAsync("/reservas", En(1.5));
+        creada.StatusCode.Should().Be(HttpStatusCode.Created);
+        var segunda = (await creada.Content.ReadFromJsonAsync<ReservaResp>())!;
+
+        // Editarla para que choque → 409 y no cambia nada; editarse a sí misma sin chocar → OK.
+        (await cliente.PutAsJsonAsync($"/reservas/{segunda.Id}", En(0.5))).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        (await cliente.GetFromJsonAsync<ReservaResp>($"/reservas/{segunda.Id}"))!.FechaHora.Should().Be(Cuando.AddHours(1.5));
+        (await cliente.PutAsJsonAsync($"/reservas/{segunda.Id}", En(2))).StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Al cancelar la primera, su hueco queda libre.
+        await cliente.PostAsync(new Uri($"/reservas/{primera.Id}/cancelar", UriKind.Relative), null);
+        (await cliente.PostAsJsonAsync("/reservas", En(0))).StatusCode.Should().Be(HttpStatusCode.Created);
+    }
+
+    [Fact]
+    public async Task En_verano_el_turno_y_el_correo_usan_la_hora_de_Espana()
+    {
+        _fabrica.Correos.Limpiar();
+        var (cliente, _) = await Ayudas.ConEmpresaAsync(_fabrica);
+        await cliente.PostAsJsonAsync("/turnos", new { Nombre = "Cena", Dias = 127, HoraInicio = "20:30", HoraFin = "23:30", AforoComensales = 10 });
+        var email = EmailUnico();
+
+        // Las 21:00 de España en julio son las 19:00 UTC, que es lo que envía el navegador.
+        var resp = await cliente.PostAsJsonAsync("/reservas", new { NombreCliente = "Ana", FechaHora = new DateTimeOffset(2026, 7, 18, 19, 0, 0, TimeSpan.Zero), Comensales = 2, Email = email });
+        resp.StatusCode.Should().Be(HttpStatusCode.Created);
+        _fabrica.Correos.Para(email)[0].Asunto.Should().Contain("21:00");
+
+        var disp = await cliente.GetFromJsonAsync<List<DispResp>>("/reservas/disponibilidad?dia=2026-07-18");
+        disp!.Single().Reservado.Should().Be(2);
+    }
 }

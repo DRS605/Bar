@@ -191,7 +191,7 @@ public static class EndpointsReservas
             return ResultadosHttp.AProblema(Error.Validacion("empresa.no_seleccionada", "Selecciona una empresa primero."));
         }
 
-        var fecha = dia ?? DateOnly.FromDateTime(reloj.AhoraUtc.UtcDateTime);
+        var fecha = dia ?? reloj.Hoy();
         return Results.Ok(await caso.EjecutarAsync(contexto.EmpresaId.Value, fecha, ct).ConfigureAwait(false));
     }
 

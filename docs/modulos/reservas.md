@@ -33,8 +33,21 @@ Al crear o editar una reserva se comprueba la disponibilidad (`DisponibilidadTur
   no superar su aforo sumando el resto de reservas activas de ese turno y día (si lo supera,
   `reserva.aforo_completo`, 409). Las canceladas y no-shows no cuentan.
 
+Las horas se guardan en **UTC**, pero el turno, el correo y el día de la agenda se calculan con la **hora
+oficial de España** (`HoraLocal`, en el Núcleo). Un local en Canarias vería los turnos con una hora de diferencia.
+
 `GET /reservas/disponibilidad?dia=` devuelve, por turno, el aforo, lo **reservado** y lo **libre** de
 esa fecha.
+
+## Mesa sin solapes
+
+Si la reserva lleva mesa, `DisponibilidadMesa` (función pura) comprueba que no coincide con otra reserva
+activa de esa mesa, haya o no turnos definidos. Si coincide, `reserva.mesa_ocupada` (409) con la franja
+ocupada. Puede empezar justo cuando acaba la anterior; canceladas y no-shows liberan la mesa. Al crear o
+editar en la web, las mesas ocupadas a esa hora salen desactivadas.
+
+Límites: la reserva online llega **sin mesa** (la asigna el local), y la comprobación no bloquea la base de
+datos: dos altas enviadas en el mismo instante para la misma mesa podrían entrar las dos.
 
 ## Calendario iCalendar (conexión con Google y otras apps)
 
@@ -108,8 +121,9 @@ crear/editar/retirar turnos (días, franja horaria y aforo).
 ## Tests
 
 - **Unitarios**: máquina de estados de `Reserva`; `Turno.Aplica` (día/hora, cruce de medianoche) y la
-  validación de `DisponibilidadTurnos` (sin turnos, fuera de horario, aforo, canceladas, edición); y
-  formato del `GeneradorICal` (VCALENDAR/VEVENT, fechas UTC, escapado, estado CANCELLED).
+  validación de `DisponibilidadTurnos` (sin turnos, fuera de horario, aforo, canceladas, edición, hora de verano e invierno); `DisponibilidadMesa` (solapes, consecutivas, otra mesa, canceladas);
+  `HoraLocal`; y formato del `GeneradorICal` (VCALENDAR/VEVENT, fechas UTC, escapado, estado CANCELLED).
 - **Integración**: alta y listado, transiciones, sentar que abre comanda y ocupa la mesa, descarga
   `.ics`, feed suscribible **sin sesión** con token válido/inválido, regeneración del enlace, turnos
-  que imponen horario y aforo (con disponibilidad) y su desactivación, y exigencia de empresa activa.
+  que imponen horario y aforo (con disponibilidad) y su desactivación, dos reservas en la
+  misma mesa (alta y edición), turno y correo en hora de España, y exigencia de empresa activa.

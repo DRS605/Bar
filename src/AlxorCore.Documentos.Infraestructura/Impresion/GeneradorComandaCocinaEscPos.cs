@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using AlxorCore.Documentos.Aplicacion;
+using AlxorCore.Nucleo.Tiempo;
 
 namespace AlxorCore.Documentos.Infraestructura.Impresion;
 
@@ -41,7 +42,7 @@ internal sealed class GeneradorComandaCocinaEscPos : IGeneradorComandaCocina
         Bytes(NegritaOn); Bytes(TamanoDoble);
         Linea(datos.Mesa);
         Bytes(TamanoNormal);
-        Linea(datos.Hora.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture));
+        Linea(HoraLocal.De(datos.Hora).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture));
         Bytes(NegritaOff);
 
         // Artículos a preparar, en grande y sin precios.

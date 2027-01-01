@@ -63,7 +63,7 @@ public sealed class InformesEndpointsTests : IClassFixture<FabricaApiPruebas>
         var (cliente, _) = await Ayudas.ConEmpresaAsync(_fabrica);
         await EmitirFacturaAsync(cliente);
 
-        var libro = await cliente.GetFromJsonAsync<LibroResp>($"/informes/libro-iva?tipo=Repercutido&desde={DateTime.UtcNow.Year}-01-01&hasta={DateTime.UtcNow.Year}-12-31");
+        var libro = await cliente.GetFromJsonAsync<LibroResp>($"/informes/libro-iva?tipo=Repercutido&desde={AlxorCore.Nucleo.Tiempo.HoraLocal.De(DateTimeOffset.UtcNow).Year}-01-01&hasta={AlxorCore.Nucleo.Tiempo.HoraLocal.De(DateTimeOffset.UtcNow).Year}-12-31");
 
         libro!.Asientos.Should().ContainSingle();
         libro.Asientos[0].Base.Should().Be(200m);
@@ -77,7 +77,7 @@ public sealed class InformesEndpointsTests : IClassFixture<FabricaApiPruebas>
         var (cliente, _) = await Ayudas.ConEmpresaAsync(_fabrica);
         await EmitirFacturaAsync(cliente);
 
-        var respuesta = await cliente.GetAsync(new Uri($"/informes/libro-iva/csv?tipo=Repercutido&desde={DateTime.UtcNow.Year}-01-01&hasta={DateTime.UtcNow.Year}-12-31", UriKind.Relative));
+        var respuesta = await cliente.GetAsync(new Uri($"/informes/libro-iva/csv?tipo=Repercutido&desde={AlxorCore.Nucleo.Tiempo.HoraLocal.De(DateTimeOffset.UtcNow).Year}-01-01&hasta={AlxorCore.Nucleo.Tiempo.HoraLocal.De(DateTimeOffset.UtcNow).Year}-12-31", UriKind.Relative));
 
         respuesta.StatusCode.Should().Be(HttpStatusCode.OK);
         respuesta.Content.Headers.ContentType!.MediaType.Should().Be("text/csv");
@@ -152,7 +152,7 @@ public sealed class InformesEndpointsTests : IClassFixture<FabricaApiPruebas>
         var factura = await EmitirFacturaAsync(cliente); // total 242
         await cliente.PostAsJsonAsync("/cobros", new { FacturaId = factura.Id, Importe = 242m, Metodo = "Efectivo" });
 
-        var hoy = DateTime.UtcNow.ToString("yyyy-MM-dd");
+        var hoy = AlxorCore.Nucleo.Tiempo.HoraLocal.De(DateTimeOffset.UtcNow).ToString("yyyy-MM-dd");
         var cierre = await cliente.GetFromJsonAsync<CierreResp>($"/informes/cierre-caja?dia={hoy}");
 
         cierre!.TotalCobrado.Should().Be(242m);

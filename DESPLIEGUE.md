@@ -54,7 +54,8 @@ Comprobar que está vivo: `https://TU-DOMINIO/salud` debe responder `{"estado":"
 El servidor está en internet y no llega a la impresora del bar, así que imprime **el dispositivo de la
 barra**: instala la térmica en ese ordenador (papel de 80 mm) y ponla como predeterminada. Al cobrar se abre
 el diálogo de impresión. En tablet o móvil sale un botón «Abrir e imprimir». Pruébalo en el local antes de
-empezar a cobrar. La comanda de cocina no sale en papel en este modo: usa la pantalla de cocina.
+empezar a cobrar. Para sacar también la comanda de cocina en papel, actívalo
+en cada dispositivo en Ajustes → «Este dispositivo»; si no, usad la pantalla de cocina.
 
 ### Antes de dar acceso a un cliente
 Completa los campos entre [corchetes] de `src/AlxorCore.Api/wwwroot/privacidad.html` y `terminos.html`.

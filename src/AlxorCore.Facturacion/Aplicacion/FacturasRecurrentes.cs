@@ -335,7 +335,7 @@ public sealed class EmitirFacturasRecurrentesVencidas
 
     public async Task<Resultado<ResultadoEmisionRecurrente>> EjecutarAsync(Guid empresaId, CancellationToken ct = default)
     {
-        var hoy = DateOnly.FromDateTime(_reloj.AhoraUtc.UtcDateTime);
+        var hoy = _reloj.Hoy();
         var vencidas = await _repositorio.ListarVencidasAsync(hoy, ct).ConfigureAwait(false);
 
         var creadas = new List<Guid>();

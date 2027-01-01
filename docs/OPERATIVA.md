@@ -91,5 +91,6 @@ desarrollo futuro, cuando varios clientes lo pidan.
   tickets, formatos/extras, promociones, propinas y arqueo) por **12,95 €/mes** y **Pro** (añade carta
   QR con autopedido, menú del día, reserva online, comandas a cocina y pantalla de cocina) por
   **35 €/mes**.
+- **Comanda de cocina en papel (opcional):** Ajustes → «Este dispositivo». Sale por la impresora de ese aparato.
 - **Pantalla de cocina (KDS):** una tablet en la cocina (`…/cocina.html`) ve los platos por zonas y los
   marca como servidos; no hace falta aparato nuevo.

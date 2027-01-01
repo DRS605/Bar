@@ -72,7 +72,7 @@ public sealed class HosteleriaEndpointsTests : IClassFixture<FabricaApiPruebas>
         var (cliente, _) = await Ayudas.ConEmpresaAsync(_fabrica);
         var producto = await CrearCañaAsync(cliente);
         var mesa = await CrearMesaAsync(cliente);
-        var anio = DateTime.UtcNow.Year;
+        var anio = AlxorCore.Nucleo.Tiempo.HoraLocal.De(DateTimeOffset.UtcNow).Year;
 
         // Abrir comanda
         var abrir = await cliente.PostAsJsonAsync("/comandas", new { MesaId = mesa.Id, Notas = "sin hielo" });
@@ -260,7 +260,7 @@ public sealed class HosteleriaEndpointsTests : IClassFixture<FabricaApiPruebas>
         facturas.Should().Contain(f => f.Id == cobrada.FacturaId && f.Total == 2.70m);
 
         // Y la caja del día cuadra con lo cobrado (con descuento).
-        var hoy = DateTime.UtcNow.ToString("yyyy-MM-dd");
+        var hoy = AlxorCore.Nucleo.Tiempo.HoraLocal.De(DateTimeOffset.UtcNow).ToString("yyyy-MM-dd");
         var cierre = await cliente.GetFromJsonAsync<CierreResp>($"/informes/cierre-caja?dia={hoy}");
         cierre!.CobrosPorMetodo.Should().ContainSingle(m => m.Metodo == "Efectivo" && m.Importe == 2.70m);
     }
@@ -278,7 +278,7 @@ public sealed class HosteleriaEndpointsTests : IClassFixture<FabricaApiPruebas>
         cobrar.StatusCode.Should().Be(HttpStatusCode.OK);
 
         // La venta del bar aparece en el cierre de caja del día, por su forma de pago.
-        var hoy = DateTime.UtcNow.ToString("yyyy-MM-dd");
+        var hoy = AlxorCore.Nucleo.Tiempo.HoraLocal.De(DateTimeOffset.UtcNow).ToString("yyyy-MM-dd");
         var cierre = await cliente.GetFromJsonAsync<CierreResp>($"/informes/cierre-caja?dia={hoy}");
         cierre!.CobrosPorMetodo.Should().ContainSingle(m => m.Metodo == "Tarjeta" && m.Importe == 3.00m && m.Numero == 1);
         cierre.TotalCobrado.Should().Be(3.00m);
@@ -295,7 +295,7 @@ public sealed class HosteleriaEndpointsTests : IClassFixture<FabricaApiPruebas>
         });
         var tapa = (await tapaResp.Content.ReadFromJsonAsync<ProductoResp>())!;
         var mesa = await CrearMesaAsync(cliente);
-        var anio = DateTime.UtcNow.Year;
+        var anio = AlxorCore.Nucleo.Tiempo.HoraLocal.De(DateTimeOffset.UtcNow).Year;
 
         var comanda = (await (await cliente.PostAsJsonAsync("/comandas", new { MesaId = mesa.Id })).Content.ReadFromJsonAsync<ComandaResp>())!;
         await cliente.PostAsJsonAsync($"/comandas/{comanda.Id}/lineas", new { ProductoId = cana.Id, Cantidad = 2m });
@@ -336,7 +336,7 @@ public sealed class HosteleriaEndpointsTests : IClassFixture<FabricaApiPruebas>
         // Dos tickets (uno por comensal) y ambos cobros en el cierre de caja del día.
         var facturas = await cliente.GetFromJsonAsync<List<FacturaResp>>("/facturas");
         facturas!.Count(f => f.Tipo == "Simplificada").Should().BeGreaterThanOrEqualTo(2);
-        var hoy = DateTime.UtcNow.ToString("yyyy-MM-dd");
+        var hoy = AlxorCore.Nucleo.Tiempo.HoraLocal.De(DateTimeOffset.UtcNow).ToString("yyyy-MM-dd");
         var cierre = await cliente.GetFromJsonAsync<CierreResp>($"/informes/cierre-caja?dia={hoy}");
         cierre!.TotalCobrado.Should().Be(7.00m);
         cierre.CobrosPorMetodo.Should().Contain(m => m.Metodo == "Efectivo" && m.Importe == 3.00m);

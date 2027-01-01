@@ -3,6 +3,7 @@ using AlxorCore.Hosteleria.Dominio;
 using AlxorCore.Nucleo.Aplicacion;
 using AlxorCore.Nucleo.Dominio;
 using AlxorCore.Nucleo.Multiempresa;
+using AlxorCore.Nucleo.Tiempo;
 using AlxorCore.Persistencia;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
@@ -222,8 +223,8 @@ internal sealed class RepositorioComandas : IRepositorioComandas, IConsultaComan
 
     public async Task<IReadOnlyList<VentasCamareroDto>> VentasPorCamareroAsync(Guid empresaId, DateOnly dia, CancellationToken ct = default)
     {
-        var desde = new DateTimeOffset(dia.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-        var hasta = desde.AddDays(1);
+        var desde = HoraLocal.InicioDelDia(dia);
+        var hasta = HoraLocal.InicioDelDia(dia.AddDays(1));
 
         var filas = await _contexto.Comandas
             .Where(c => c.EmpresaId == empresaId && c.Estado == EstadoComanda.Cobrada

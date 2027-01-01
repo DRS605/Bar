@@ -82,7 +82,7 @@ public sealed class ListarMovimientosCaja
 
     public async Task<IReadOnlyList<MovimientoCajaDto>> EjecutarAsync(Guid empresaId, DateOnly? dia = null, CancellationToken ct = default)
     {
-        var d = dia ?? DateOnly.FromDateTime(_reloj.AhoraUtc.UtcDateTime);
+        var d = dia ?? _reloj.Hoy();
         var lista = await _movimientos.ListarPorDiaAsync(empresaId, d, ct).ConfigureAwait(false);
         return lista.Select(MovimientoCajaDto.Desde).ToList();
     }

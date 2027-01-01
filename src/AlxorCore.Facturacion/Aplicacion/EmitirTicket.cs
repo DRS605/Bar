@@ -84,7 +84,7 @@ public sealed class EmitirTicket
             return Resultado.Fallo<FacturaDto>(resolucion.Error);
         }
 
-        var hoy = DateOnly.FromDateTime(_reloj.AhoraUtc.UtcDateTime);
+        var hoy = _reloj.Hoy();
         var fecha = comando.FechaEmision ?? hoy;
         var serie = string.IsNullOrWhiteSpace(comando.Serie) ? SeriePorDefecto : comando.Serie;
 

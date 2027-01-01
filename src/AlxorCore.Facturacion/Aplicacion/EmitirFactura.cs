@@ -88,7 +88,7 @@ public sealed class EmitirFactura
         }
 
         var lineas = resolucion.Valor;
-        var hoy = DateOnly.FromDateTime(_reloj.AhoraUtc.UtcDateTime);
+        var hoy = _reloj.Hoy();
         var fechaEmision = comando.FechaEmision ?? hoy;
         var fechaOperacion = comando.FechaOperacion ?? fechaEmision;
         var fechaVencimiento = fechaEmision.AddDays(Math.Max(0, comando.DiasVencimiento ?? 0));

@@ -702,7 +702,7 @@ public static class EndpointsHosteleria
             return ResultadosHttp.AProblema(Error.Validacion("empresa.no_seleccionada", "Selecciona una empresa primero."));
         }
 
-        var d = dia ?? DateOnly.FromDateTime(reloj.AhoraUtc.UtcDateTime);
+        var d = dia ?? reloj.Hoy();
         var movs = await movimientosCaso.EjecutarAsync(contexto.EmpresaId.Value, d, ct).ConfigureAwait(false);
 
         var fondo = movs.Where(m => m.Tipo == nameof(Hosteleria.Dominio.TipoMovimientoCaja.FondoInicial)).Sum(m => m.Importe);

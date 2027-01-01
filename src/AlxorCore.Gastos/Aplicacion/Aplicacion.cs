@@ -78,7 +78,7 @@ public sealed class RegistrarGasto
             proveedorTexto = proveedor.Nombre;
         }
 
-        var fecha = comando.Fecha ?? DateOnly.FromDateTime(_reloj.AhoraUtc.UtcDateTime);
+        var fecha = comando.Fecha ?? _reloj.Hoy();
         var gasto = Gasto.Registrar(empresaId, comando.ProveedorId, proveedorTexto, comando.Concepto, fecha, comando.BaseImponible, comando.CodigoIva, comando.PorcentajeIrpf, _reloj);
         if (gasto.EsFallo)
         {

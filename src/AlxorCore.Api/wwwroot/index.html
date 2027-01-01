@@ -404,6 +404,9 @@
     let token=null, empresa=null, usuario=null, vista="inicio", plan="Pro";
     const esPro = () => plan === "Pro";
     const eur = n => (Number(n)||0).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
+    // Fecha (AAAA-MM-DD) según el reloj del dispositivo: con toISOString(), de madrugada saldría el día anterior.
+    const fechaLocal = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    const hoyLocal = () => fechaLocal(new Date());
     const esc = s => String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
     const fdate = s => { if(!s) return ""; const p=String(s).slice(0,10).split("-"); return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:String(s); };
     const check = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>';
@@ -626,8 +629,8 @@
       const hora=new Date().getHours(); const saludo=hora<13?"Buenos días":hora<20?"Buenas tardes":"Buenas noches";
       const nombre=(usuario?.nombre||"").split(" ")[0];
       const ocup=mesas.filter(m=>m.ocupada).length;
-      const hoy=new Date().toISOString().slice(0,10);
-      const resHoy=reservas.filter(r=>String(r.fechaHora).slice(0,10)===hoy && (r.estado==="Pendiente"||r.estado==="Confirmada")).length;
+      const hoy=hoyLocal();
+      const resHoy=reservas.filter(r=>fechaLocal(new Date(r.fechaHora))===hoy && (r.estado==="Pendiente"||r.estado==="Confirmada")).length;
       const sinCarta=!prods.length, sinMesas=!mesas.length, onboarding=sinCarta||sinMesas;
       const greet=`<div class="lgreet"><span class="eyebrow"><span class="dot"></span>${fecha.charAt(0).toUpperCase()+fecha.slice(1)}</span><h1>${saludo}, ${nombre}</h1><p>Este es el pulso de <strong>${empresa.razonSocial}</strong>. Elige por dónde empezar.</p></div>`;
       const kpis=`<div class="kpis">
@@ -1053,7 +1056,7 @@
       const c=e-total; out.textContent=c>=0?eur(c):"Falta "+eur(-c); out.style.color=c>=0?"var(--pos)":"var(--neg)"; }
     let cajaArqueo=null;
     async function modalCierreCaja(){
-      const hoy=new Date().toISOString().slice(0,10);
+      const hoy=hoyLocal();
       let c; try{ c=await api("/informes/cierre-caja?dia="+hoy); }catch(e){ toast(e.message,"err"); return; }
       let cam=[]; try{ cam=await api("/comandas/ventas-por-camarero?dia="+hoy); }catch{}
       let arq=null; try{ arq=await api("/caja/arqueo?dia="+hoy); }catch{}
@@ -1499,9 +1502,28 @@
       abrir("Juntar otra mesa aquí",`<p class="muted" style="margin:0 0 12px;font-size:13px">Elige la cuenta que se funde en esta mesa; la otra mesa quedará libre.</p><div style="display:flex;flex-wrap:wrap">${botones}</div>`, null);
     }
     async function hosJuntar(id,origenId){ try{ const c=await api("/comandas/"+id+"/juntar",{method:"POST",body:JSON.stringify({origenId})}); cerrarModal(); toast("Cuentas juntadas en esta mesa","ok"); hosVerComanda(c.id); }catch(e){ toast(e.message,"err"); } }
+    // Comanda de cocina en papel desde este dispositivo (opcional; se activa en Ajustes).
+    const cocinaEnPapel=()=>{ try{ return localStorage.getItem("bq_cocina_papel")==="si"; }catch{ return false; } };
+    function fijarCocinaEnPapel(si){ try{ localStorage.setItem("bq_cocina_papel",si?"si":"no"); toast(si?"Las comandas de cocina se imprimirán aquí":"Las comandas de cocina ya no se imprimen aquí","ok"); }catch{ toast("Este navegador no permite guardar el ajuste","err"); } }
+    function comandaCocinaHtml(r,mesa,zonas){
+      const grupos={}; for(const a of r.articulos){ const z=zonas[a.productoId]||"Cocina"; (grupos[z]=grupos[z]||[]).push(a); }
+      const cuerpo=Object.keys(grupos).sort().reverse().map(z=>`<h2>${esc(z)}</h2>`+grupos[z].map(a=>`<p><b>${numCant(a.cantidad)} × ${esc(a.descripcion)}</b>${a.nota?`<br>&gt;&gt; ${esc(a.nota)}`:""}</p>`).join("")).join("");
+      return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Comanda</title><style>@page{size:80mm auto;margin:4mm}
+        body{font:16px/1.35 system-ui,sans-serif;max-width:72mm;margin:0 auto}h1{font-size:24px;margin:0}h2{font-size:15px;text-transform:uppercase;border-top:2px dashed #000;padding-top:6px;margin:10px 0 4px}p{margin:0 0 8px}</style></head><body>
+        <h1>${esc(mesa||"Mesa")}</h1>${new Date(r.hora).toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"})}${cuerpo}${r.notas?`<h2>Nota</h2><p>${esc(r.notas)}</p>`:""}
+        <script>if(top===self) window.onload=()=>print();<\/script></body></html>`;
+    }
     async function hosEnviarCocina(id){ try{ await hosCola; const r=await api("/comandas/"+id+"/cocina",{method:"POST"});
         const n=(r.articulos||[]).reduce((s,a)=>s+Number(a.cantidad),0);
-        toast(n>0?("🍳 Enviado a cocina · "+numCant(n)+" artículo(s)"):"Nada nuevo que enviar a cocina","ok"); }catch(e){ toast(e.message,"err"); } }
+        toast(n>0?("🍳 Enviado a cocina · "+numCant(n)+" artículo(s)"):"Nada nuevo que enviar a cocina","ok");
+        if(n>0 && cocinaEnPapel()){
+          const [mesas,zs]=await Promise.all([api("/mesas").catch(()=>[]),api("/carta/zonas").catch(()=>[])]);
+          const mesa=(mesas.find(m=>m.id===r.mesaId)||{}).nombre, zonas=Object.fromEntries((zs||[]).map(z=>[z.productoId,z.zona]));
+          imprimirEnDispositivo(new Blob([comandaCocinaHtml(r,mesa,zonas)],{type:"text/html"}),"Comanda lista"+(mesa?" · "+mesa:"")); }
+      }catch(e){ toast(e.message,"err"); } }
+    function panelDispositivoHtml(){ if(!esPro()) return "";
+      return panel("Este dispositivo",`<label style="display:flex;align-items:center;gap:9px;margin:0;font-weight:500;cursor:pointer"><input type="checkbox" style="width:auto" ${cocinaEnPapel()?"checked":""} onchange="fijarCocinaEnPapel(this.checked)"/> Imprimir aquí la comanda al enviar a cocina</label>
+        <p class="muted" style="font-size:12.5px;margin:8px 0 0">Sale separada por Cocina y Barra, sin precios. Déjalo sin marcar si en cocina usáis la pantalla.</p>`); }
     let cobroMetodo="Efectivo", cobroCent=0, cobroTotal=0, cobroPersonas=1, cobroPropinaCent=0, cobroDescPct=0;
     // Total de la consumición ya con el descuento, en céntimos. Los precios llevan IVA incluido:
     // se descuenta sobre el importe bruto de cada línea (igual que el servidor).
@@ -1783,7 +1805,15 @@
     function resNueva(){ resModal(null); }
     function resEditar(id){ const r=resReservas.find(x=>x.id===id); if(r) resModal(r); }
     function resModal(r){ const e=!!r;
-      const mopts=`<option value="">— Sin mesa —</option>`+resMesas.map(m=>`<option value="${m.id}" ${e&&r.mesaId===m.id?"selected":""}>${m.nombre}</option>`).join("");
+      // Marca las mesas que ya tienen una reserva activa a esa hora (el servidor lo vuelve a comprobar).
+      const hora=d=>d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
+      const pintarMesas=()=>{ const sel=document.getElementById("r_mesa"), elegida=sel.value, f=val("r_fecha");
+        const ini=f?new Date(f):null, fin=ini?new Date(ini.getTime()+(Number(val("r_dur"))||120)*60000):null;
+        sel.innerHTML=`<option value="">— Sin mesa —</option>`+resMesas.map(m=>{
+          const c=ini&&resReservas.find(x=>x.id!==r?.id&&x.mesaId===m.id&&["Pendiente","Confirmada","Sentada"].includes(x.estado)&&new Date(x.fechaHora)<fin&&ini<new Date(x.fechaHoraFin));
+          return `<option value="${m.id}"${c&&m.id!==elegida?" disabled":""}>${esc(m.nombre)}${c?` · reservada ${hora(new Date(c.fechaHora))}–${hora(new Date(c.fechaHoraFin))}`:""}</option>`; }).join("");
+        sel.value=elegida; };
+      const mopts=`<option value="">— Sin mesa —</option>`+resMesas.map(m=>`<option value="${m.id}" ${e&&r.mesaId===m.id?"selected":""}>${esc(m.nombre)}</option>`).join("");
       abrir(e?"Editar reserva":"Nueva reserva",
         `<label>Cliente</label><input id="r_nombre" value="${e?r.nombreCliente:""}" placeholder="Nombre y apellidos"/>
          <div class="grid2"><div><label>Fecha y hora</label><input id="r_fecha" type="datetime-local" value="${e?resFechaLocal(r.fechaHora):""}"/></div><div><label>Comensales</label><input id="r_pax" type="number" min="1" value="${e?r.comensales:2}"/></div></div>
@@ -1792,7 +1822,8 @@
          <label>Notas</label><input id="r_notas" value="${e?(r.notas||""):""}" placeholder="Alergias, trona, terraza…"/>`,
         async()=>{ const fecha=val("r_fecha"); if(!fecha) throw new Error("Indica la fecha y la hora.");
           const b=JSON.stringify({nombreCliente:val("r_nombre"),fechaHora:new Date(fecha).toISOString(),comensales:Number(val("r_pax")||0),telefono:val("r_tel")||null,email:val("r_email")||null,duracionMinutos:Number(val("r_dur")||120),mesaId:val("r_mesa")||null,notas:val("r_notas")||null});
-          await api("/reservas"+(e?"/"+r.id:""),{method:e?"PUT":"POST",body:b}); toast(e?"Reserva actualizada":"Reserva creada","ok"); vReservas(); }); }
+          await api("/reservas"+(e?"/"+r.id:""),{method:e?"PUT":"POST",body:b}); toast(e?"Reserva actualizada":"Reserva creada","ok"); vReservas(); });
+      pintarMesas(); for(const id of ["r_fecha","r_dur"]) document.getElementById(id).addEventListener("input",pintarMesas); }
     async function resEstado(id,accion){ try{ await api("/reservas/"+id+"/"+accion,{method:"POST"}); toast("Reserva actualizada","ok"); vReservas(); }catch(e){ toast(e.message,"err"); } }
     async function resSentar(id){ try{ const r=await api("/reservas/"+id+"/sentar",{method:"POST"}); toast(r.comandaId?"Sentada · comanda abierta":"Sentada","ok"); vReservas(); }catch(e){ toast(e.message,"err"); } }
     async function resIcal(id){ try{ const r=await fetch(API+"/reservas/"+id+"/ical",{headers:{Authorization:"Bearer "+token}}); if(!r.ok)throw new Error("No se pudo generar el calendario"); const url=URL.createObjectURL(await r.blob()); const a=document.createElement("a"); a.href=url;a.download="reserva.ics"; document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);}catch(e){ toast(e.message,"err"); } }
@@ -1824,7 +1855,7 @@
       view('<div class="muted">Cargando…</div>');
       const fs=(await api("/facturas")).filter(f=>f.estado!=="Rectificada"&&f.estado!=="Anulada");
       const saldos=await Promise.all(fs.map(f=>api("/facturas/"+f.id+"/saldo").catch(()=>null)));
-      const hoy=new Date().toISOString().slice(0,10);
+      const hoy=hoyLocal();
       let totalPend=0,totalVenc=0,nVenc=0;
       const filas=fs.map((f,i)=>{const s=saldos[i]||{}; const pend=s.pendiente??f.total; const liq=s.liquidado||0; const est=s.estado||"Pendiente";
         const cobrada=est==="Liquidado"; const vencida=!cobrada&&pend>0&&f.fechaVencimiento<hoy;
@@ -1840,7 +1871,7 @@
       view(kpis+panel("Cartera de cobro",cuerpo));
     }
     function modalCobro(id,numero,pendiente){
-      const hoy=new Date().toISOString().slice(0,10);
+      const hoy=hoyLocal();
       const metodos=["Efectivo","Transferencia","Tarjeta","Bizum","Domiciliación"].map(m=>`<option>${m}</option>`).join("");
       abrir(`Registrar cobro · ${numero}`,`<div class="grid2"><div><label>Importe (€)</label><input id="cb_imp" type="number" value="${pendiente}"/></div><div><label>Fecha</label><input id="cb_fecha" type="date" value="${hoy}"/></div></div>
         <label>Método de cobro</label><select id="cb_met">${metodos}</select>`,
@@ -2075,7 +2106,7 @@
       try{ panelUsuarios=await panelUsuariosHtml(); }catch(e){ panelUsuarios=""; }
       let panelAudit="";
       try{ panelAudit=await panelAuditoriaHtml(); }catch(e){ panelAudit=""; }
-      view(panelPlanHtml()+panelSeries+panelCobroHtml()+panelUsuarios+panelDemoHtml()+panelDatosHtml()+panelAudit);
+      view(panelPlanHtml()+panelDispositivoHtml()+panelSeries+panelCobroHtml()+panelUsuarios+panelDemoHtml()+panelDatosHtml()+panelAudit);
     }
     // ---- Plan del local (Essential vs Pro) ----
     const PLAN_PRO_FUNCS = ["Carta QR con autopedido multiidioma","Pedidos del cliente desde el móvil","Comandas a cocina / barra","Reservas con aforo y recordatorios"];
@@ -2161,7 +2192,7 @@
         for(const [n,ini,fin] of [["Comida","13:00","16:00"],["Cena","20:00","23:30"]])
           await api("/turnos",{method:"POST",body:JSON.stringify({nombre:n,dias:127,horaInicio:ini,horaFin:fin,aforoComensales:40})}).catch(()=>{});
         // Reservas para hoy.
-        const hoy=new Date().toISOString().slice(0,10);
+        const hoy=hoyLocal();
         for(const [nombre,tel,hora,pax,mesaId,notas] of [["Ana García","600111222","21:00",4,mesa["Terraza 1"],"Cumpleaños"],["Carlos Ruiz","600333444","21:30",2,null,null],["Familia López","600555666","14:30",6,null,"Menú del día"]]){
           const c={nombreCliente:nombre,telefono:tel,fechaHora:`${hoy}T${hora}:00`,duracionMinutos:90,comensales:pax,notas};
           if(mesaId) c.mesaId=mesaId;
@@ -2472,7 +2503,7 @@
       if(!cs.length){ alert("Primero crea un cliente para poder facturarle de forma periódica."); return; }
       const opts=cs.map(c=>`<option value="${c.id}">${c.nombre}</option>`).join("");
       const per=`<select id="r_per"><option value="Semanal">Semanal</option><option value="Mensual" selected>Mensual</option><option value="Trimestral">Trimestral</option><option value="Semestral">Semestral</option><option value="Anual">Anual</option></select>`;
-      const hoy=new Date().toISOString().slice(0,10);
+      const hoy=hoyLocal();
       abrir("Nueva factura periódica",`<label>Nombre de la suscripción</label><input id="r_nom" placeholder='Ej. "Cuota mantenimiento web"'/>
         <div class="grid2"><div><label>Cliente</label><select id="r_cli">${opts}</select></div><div><label>Se factura</label>${per}</div></div>
         <div class="grid2"><div><label>Primera emisión</label><input id="r_fecha" type="date" value="${hoy}"/></div><div><label>IRPF (%)</label><input id="r_irpf" type="number" value="0"/></div></div>

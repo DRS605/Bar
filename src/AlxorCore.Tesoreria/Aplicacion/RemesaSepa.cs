@@ -96,7 +96,7 @@ public sealed class GenerarRemesaSepa
             return Resultado.Fallo<RemesaSepaDto>(Error.Validacion("remesa.sin_adeudos", "Ninguna de las facturas seleccionadas se puede domiciliar. " + string.Join(" ", omitidas)));
         }
 
-        var fechaCobro = comando.FechaCobro ?? DateOnly.FromDateTime(_reloj.AhoraUtc.UtcDateTime).AddDays(3);
+        var fechaCobro = comando.FechaCobro ?? _reloj.Hoy().AddDays(3);
         var xml = Construir(empresa.RazonSocial, empresa.Nif, empresa.Iban!, empresa.IdentificadorAcreedor!, fechaCobro, adeudos);
         var total = Redondeo.Dos(adeudos.Sum(a => a.Importe));
         var nombre = $"remesa-{fechaCobro:yyyyMMdd}.xml";

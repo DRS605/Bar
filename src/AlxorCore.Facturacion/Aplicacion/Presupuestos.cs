@@ -83,7 +83,7 @@ public sealed class CrearPresupuesto
             return Resultado.Fallo<PresupuestoDto>(resolucion.Error);
         }
 
-        var hoy = DateOnly.FromDateTime(_reloj.AhoraUtc.UtcDateTime);
+        var hoy = _reloj.Hoy();
         var validez = hoy.AddDays(Math.Max(0, datos.DiasValidez));
         var numero = await _presupuestos.SiguienteNumeroAsync(empresaId, hoy.Year, ct).ConfigureAwait(false);
         var numeroCompleto = $"P{hoy.Year}/{numero:000000}";

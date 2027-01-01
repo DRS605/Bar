@@ -806,5 +806,5 @@ public sealed class VentasPorCamarero
     }
 
     public Task<IReadOnlyList<VentasCamareroDto>> EjecutarAsync(Guid empresaId, DateOnly? dia = null, CancellationToken ct = default) =>
-        _comandas.VentasPorCamareroAsync(empresaId, dia ?? DateOnly.FromDateTime(_reloj.AhoraUtc.UtcDateTime), ct);
+        _comandas.VentasPorCamareroAsync(empresaId, dia ?? _reloj.Hoy(), ct);
 }

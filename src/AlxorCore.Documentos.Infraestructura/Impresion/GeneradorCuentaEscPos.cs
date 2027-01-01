@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using AlxorCore.Documentos.Aplicacion;
+using AlxorCore.Nucleo.Tiempo;
 
 namespace AlxorCore.Documentos.Infraestructura.Impresion;
 
@@ -48,7 +49,7 @@ internal sealed class GeneradorCuentaEscPos : IGeneradorCuenta
         Linea("CUENTA");
         Bytes(NegritaOff);
         Linea(datos.Mesa);
-        Linea(datos.Hora.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture));
+        Linea(HoraLocal.De(datos.Hora).ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture));
 
         // Cuerpo: una o dos líneas por consumición.
         Bytes(AlinearIzq);

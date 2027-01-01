@@ -33,7 +33,7 @@ public sealed class PropinaPagoMixtoTests : IClassFixture<FabricaApiPruebas>
         var cobro = await cliente.PostAsJsonAsync($"/comandas/{comanda.Id}/cobrar", new { Metodo = "Mixto", ImporteEfectivo = 6m, Propina = 2m });
         cobro.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var hoy = DateTime.UtcNow.ToString("yyyy-MM-dd");
+        var hoy = AlxorCore.Nucleo.Tiempo.HoraLocal.De(DateTimeOffset.UtcNow).ToString("yyyy-MM-dd");
         var cierre = (await cliente.GetFromJsonAsync<CierreResp>($"/informes/cierre-caja?dia={hoy}"))!;
         cierre.CobrosPorMetodo.Should().Contain(m => m.Metodo == "Efectivo" && m.Importe == 6m);
         cierre.CobrosPorMetodo.Should().Contain(m => m.Metodo == "Tarjeta" && m.Importe == 4m);

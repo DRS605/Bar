@@ -13,24 +13,10 @@ public sealed record DatosPromocion(
 /// <summary>Utilidades para aplicar las promociones a un producto en el momento del pedido.</summary>
 public static class PromocionesAplicables
 {
-    private static readonly TimeZoneInfo ZonaEspana = ResolverZona();
-
-    private static TimeZoneInfo ResolverZona()
-    {
-        foreach (var id in new[] { "Europe/Madrid", "Romance Standard Time" })
-        {
-            try { return TimeZoneInfo.FindSystemTimeZoneById(id); }
-            catch (TimeZoneNotFoundException) { }
-            catch (InvalidTimeZoneException) { }
-        }
-
-        return TimeZoneInfo.Utc;
-    }
-
     /// <summary>Mejor descuento (porcentaje) aplicable a un producto ahora; 0 si ninguna promoción aplica.</summary>
     public static decimal MejorDescuento(IEnumerable<Promocion> promociones, string? categoria, Guid productoId, DateTimeOffset ahoraUtc)
     {
-        var local = TimeZoneInfo.ConvertTime(ahoraUtc, ZonaEspana);
+        var local = HoraLocal.De(ahoraUtc);
         var dia = local.DayOfWeek;
         var hora = TimeOnly.FromTimeSpan(local.TimeOfDay);
 

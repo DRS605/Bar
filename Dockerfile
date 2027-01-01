@@ -14,9 +14,9 @@ RUN dotnet publish src/AlxorCore.Api/AlxorCore.Api.csproj -c Release -o /app --n
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
 WORKDIR /app
 
-# QuestPDF (SkiaSharp) necesita fontconfig para generar los PDF de las facturas.
+# tzdata: hora oficial de España (turnos, tickets, correos). QuestPDF (SkiaSharp) necesita fontconfig para generar los PDF de las facturas.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libfontconfig1 \
+    && apt-get install -y --no-install-recommends libfontconfig1 tzdata \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=build /app ./

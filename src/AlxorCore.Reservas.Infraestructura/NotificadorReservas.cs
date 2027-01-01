@@ -52,7 +52,7 @@ internal sealed class NotificadorReservas : INotificadorReservas
                 mesaNombre = mesa?.Nombre;
             }
 
-            var datos = new DatosCorreoReserva(nombreLocal, reserva.NombreCliente, reserva.FechaHora, reserva.DuracionMinutos, reserva.Comensales, mesaNombre, reserva.Notas);
+            var datos = new DatosCorreoReserva(nombreLocal, reserva.NombreCliente, HoraLocal.De(reserva.FechaHora), reserva.DuracionMinutos, reserva.Comensales, mesaNombre, reserva.Notas);
             var (asunto, html) = GeneradorCorreoReserva.Generar(tipo, datos);
 
             byte[] adjunto = Array.Empty<byte>();
